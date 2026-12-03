@@ -1,0 +1,1637 @@
+:root {
+  /* Tigela: a bowl of açaí. Always dark; there is no light variant. */
+  --bg: #191023;
+  --surface: #231733;
+  --raised: #2f2043;
+  --line: #402e58;
+  --fg: #f6efdf;
+  --muted: #b3a5c0;
+  /* One filled gold action per window. Text on it is --on-accent. */
+  --accent: #f0b648;
+  --on-accent: #231503;
+  --warn: #ff9d5c;
+  /* Recording, and nothing else: always with a dot beside it, never by colour alone. */
+  --rec: #ff6b78;
+  /* Decoration only: too dark to carry text. */
+  --brand: #7a45b5;
+  /* The voices of others in the live transcript; the owner's is the accent. */
+  --voice: #c9a8f0;
+  color-scheme: dark;
+  accent-color: var(--accent);
+  font:
+    13px / 1.4 system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Scroll bars stay out of the way: thin, in the palette. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  user-select: none;
+}
+
+::selection {
+  background: var(--brand);
+  color: var(--fg);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+a {
+  color: var(--accent);
+}
+
+h1 {
+  font-size: 15px;
+  margin: 0;
+}
+
+h2 {
+  font-size: 15px;
+  margin: 0 0 8px;
+}
+
+h3 {
+  font-size: 13px;
+  margin: 16px 0 6px;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 3px 6px;
+  user-select: text;
+}
+
+/* A name may be longer than the room there is (a microphone's): the control cuts it short, its list breaks it.
+   A short name keeps the control 12em wide, so it does not change its size with what is chosen. */
+.choice {
+  position: relative;
+  display: inline-flex;
+  min-width: min(12em, 100%);
+  max-width: 100%;
+}
+
+.choice > button {
+  font: inherit;
+  color: inherit;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 3px 26px 3px 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  position: relative;
+}
+
+.choice > button::after {
+  content: "\25BE";
+  position: absolute;
+  right: 8px;
+  color: var(--muted);
+}
+
+/* Part of the page, against its control: it can never open on another display. */
+.choice-list {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 2px);
+  z-index: 20;
+  box-sizing: border-box;
+  /* As wide as its longest line, at least as wide as the control; a line longer than 320px is broken. */
+  width: max-content;
+  min-width: 100%;
+  max-width: max(100%, 320px);
+  max-height: 240px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
+}
+
+.choice-list.up {
+  top: auto;
+  bottom: calc(100% + 2px);
+}
+
+.choice-list [role="option"] {
+  padding: 4px 10px;
+  overflow-wrap: anywhere;
+  cursor: default;
+}
+
+.choice-list [role="option"][aria-selected="true"] {
+  font-weight: 600;
+}
+
+.choice-list [role="option"].active {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* ---- Shared pieces of the layouts ---- */
+
+/* The one filled action of a window. */
+button.go,
+.reminder [data-button="join"],
+.name-prompt-buttons button[type="submit"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+/* Recording: red, and always with its dot. */
+button.rec::before,
+.reminder [data-button="join-and-record"]::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--rec);
+}
+
+/* A quiet action: text only. */
+button.link,
+.recent .buttons button {
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.chip {
+  font-size: 11.5px;
+  line-height: 1.5;
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: var(--raised);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* ---- The menu bar window ---- */
+
+.popover {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+}
+
+/* A recording that runs: a bar across the top with what it is and its buttons. Red, with the dot, only while it
+   records; paused or being finished it is quiet. */
+.recording-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.recording-bar.recording {
+  background: color-mix(in srgb, var(--rec) 10%, var(--surface));
+  border-color: color-mix(in srgb, var(--rec) 45%, var(--line));
+}
+
+.recording-bar.recording::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--rec);
+}
+
+/* What records, and under it since when: the title has the width the buttons leave. */
+.recording-bar .lines {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.recording-bar .what {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recording-bar .time {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.recording-bar .buttons {
+  flex: none;
+}
+
+/* Copy notice, under since when: small, as it is not what the bar is for. */
+.recording-bar .announce {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.recording-bar .announce button {
+  font-size: 12px;
+  padding: 1px 6px;
+}
+
+.heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.time,
+.note,
+.notice,
+.state {
+  color: var(--muted);
+}
+
+.popover > .notice,
+.stale {
+  margin: 0;
+}
+
+.stale {
+  color: var(--warn);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 6px 0;
+}
+
+/* A fine line between meetings. */
+.rows > .row + .row {
+  border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+}
+
+.row .time {
+  width: 46px;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.row .title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mark.warn {
+  color: var(--warn);
+}
+
+.buttons {
+  display: flex;
+  gap: 6px;
+}
+
+/* The never-record switches of a row: a line of their own under it, in line with the title. */
+.row .switches {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  padding-left: 54px;
+}
+
+/* The meeting that is on: a card, with the only filled button. */
+.row.running {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "title warn now"
+    "time buttons buttons"
+    "switches switches switches";
+  gap: 8px;
+  margin: 2px 0 6px;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.rows > .row.running,
+.rows > .row.running + .row {
+  border-top-color: var(--line);
+}
+
+.rows > .row.running + .row {
+  border-top: 0;
+}
+
+.row.running .title {
+  grid-area: title;
+  font-weight: 600;
+}
+
+.row.running .time {
+  grid-area: time;
+  width: auto;
+}
+
+.row.running .buttons {
+  grid-area: buttons;
+  justify-self: end;
+}
+
+.row.running .switches {
+  grid-area: switches;
+  padding-left: 0;
+}
+
+.row.running .mark.warn {
+  grid-area: warn;
+}
+
+.row.running .mark:not(.warn) {
+  grid-area: now;
+  font-size: 11.5px;
+  line-height: 1.5;
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.row.running .mark:not(.warn)::after {
+  content: " now";
+}
+
+/* A stronger line where a part begins: tomorrow, recent recordings, the bar at the bottom. */
+.tomorrow,
+.recent,
+.footer {
+  border-top: 2px solid var(--line);
+  margin-top: 6px;
+  padding-top: 10px;
+}
+
+.popover .fold,
+.popover .line {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  text-align: left;
+}
+
+.popover .fold > span:last-child {
+  color: var(--muted);
+}
+
+.recent-heading {
+  margin: 0 0 2px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.recent .deleting {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.footer .bar {
+  display: flex;
+  gap: 8px;
+}
+
+.footer .bar .rec {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.footer .bar .rec > span {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+kbd {
+  font: inherit;
+  color: var(--muted);
+}
+
+/* ---- The reminder card, and the full-screen alert ---- */
+
+.reminder {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 16px;
+}
+
+/* "Meeting starting" is a label; the meeting is the headline. */
+.reminder h1 {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.reminder-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.reminder-row + .reminder-row {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+.reminder .rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.reminder-row .what {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+}
+
+.reminder-row .title {
+  flex-basis: 100%;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reminder-row .time {
+  font-variant-numeric: tabular-nums;
+}
+
+.reminder-row .buttons {
+  align-items: center;
+}
+
+/* Dismiss sits apart, at the far side, so it is never hit for Join. */
+.reminder [data-button="dismiss"] {
+  margin-left: auto;
+  background: none;
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.reminder-row .switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+
+.reminder.full-screen {
+  min-height: 100vh;
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+  text-align: center;
+  font-size: 20px;
+  background: radial-gradient(
+    120% 90% at 50% 0%,
+    color-mix(in srgb, var(--brand) 45%, var(--bg)) 0%,
+    var(--bg) 62%
+  );
+}
+
+.reminder.full-screen h1 {
+  font-size: 14px;
+}
+
+.reminder.full-screen .rows {
+  gap: 28px;
+  align-items: center;
+}
+
+.reminder.full-screen .reminder-row {
+  align-items: center;
+  gap: 14px;
+}
+
+/* The width is set here, so the title keeps the whole line and the time stays under it. */
+.reminder.full-screen .reminder-row .what {
+  justify-content: center;
+  max-width: min(90vw, 1200px);
+}
+
+/* Three lines at most, whatever the calendar sends: the buttons under it must stay on the screen. */
+.reminder.full-screen .reminder-row .title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: clamp(30px, 3.4vw, 56px);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.reminder.full-screen .buttons {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.reminder.full-screen .buttons button {
+  font-size: 18px;
+  padding: 10px 26px;
+  border-radius: 10px;
+}
+
+.reminder.full-screen [data-button="dismiss"] {
+  margin-left: 0;
+}
+
+.reminder.full-screen .switches {
+  justify-content: center;
+}
+
+.reminder.full-screen button.link {
+  font-size: 15px;
+}
+
+/* ---- The settings window ---- */
+
+.settings {
+  display: flex;
+  min-height: 100vh;
+}
+
+.settings nav {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: none;
+  width: 176px;
+  padding: 14px 10px;
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+}
+
+/* The mark, the name and the version, above the pages. */
+.settings nav .brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 8px;
+  padding: 2px 8px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.settings nav .brand small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.brand-mark {
+  flex: none;
+}
+
+.settings nav button {
+  border: 0;
+  background: none;
+  text-align: left;
+  color: var(--muted);
+  padding: 4px 10px;
+  border-radius: 7px;
+}
+
+.settings nav button[aria-current="page"] {
+  background: var(--raised);
+  color: var(--fg);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.settings main {
+  flex: 1;
+  min-width: 0;
+  padding: 20px;
+}
+
+/* The window can be made as wide as the screen: a page keeps to a column a person can read, in the middle of
+   what is left beside the list of pages. */
+.settings main > * {
+  max-width: 720px;
+  margin-inline: auto;
+}
+
+.settings main h2 {
+  font-size: 20px;
+  margin: 0 0 14px;
+}
+
+.settings main section > p {
+  margin: 0 0 14px;
+  color: var(--muted);
+}
+
+/* Each group of settings in its own card. */
+.settings .card {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.settings .card:empty {
+  display: none;
+}
+
+.settings .card > :first-child {
+  margin-top: 0;
+}
+
+.settings .card > :last-child {
+  margin-bottom: 0;
+}
+
+.settings .card h3 {
+  margin: 0 0 8px;
+}
+
+.settings .card p {
+  margin: 6px 0;
+}
+
+/* A path is as long as it is: in a sentence it breaks where the card ends. A block of text to copy keeps its
+   lines and scrolls sideways inside its own box, so the page never does. */
+.settings code {
+  overflow-wrap: anywhere;
+}
+
+.settings pre {
+  margin: 6px 0;
+  padding: 8px 10px;
+  overflow-x: auto;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.settings pre code {
+  overflow-wrap: normal;
+}
+
+/* Controls that stand side by side keep a gap between them: two buttons, or a field and its button, in a
+   card or in a row of a list. (A row that lays itself out, as a term of the vocabulary, has its own gap.) */
+.settings .card > button + button,
+.settings .card > input + button,
+.settings ul:not(.vocabulary) > li > button + button,
+.settings ul:not(.vocabulary) > li > input + button {
+  margin-left: 6px;
+}
+
+.settings label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 6px 0;
+}
+
+.settings fieldset {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  display: flex;
+  gap: 6px;
+  margin: 8px 0;
+  background: var(--bg);
+}
+
+.settings legend {
+  padding: 0 4px;
+  font-size: 11px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* A yes or no is drawn as a switch. It is still a checkbox to the keyboard and to screen readers. */
+input[type="checkbox"] {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 28px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--raised);
+  cursor: pointer;
+}
+
+input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+input[type="checkbox"]:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+input[type="checkbox"]:checked::after {
+  left: 13px;
+  background: var(--on-accent);
+}
+
+input[type="checkbox"]:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Where the system replaces every colour (contrast themes on Windows), on and off would look the same: there
+   the system draws its own checkbox. */
+@media (forced-colors: active) {
+  input[type="checkbox"] {
+    appearance: auto;
+    width: auto;
+    height: auto;
+    border: 0;
+    border-radius: 0;
+  }
+
+  input[type="checkbox"]::after {
+    content: none;
+  }
+}
+
+/* A form with more than a line of fields goes top to bottom (owner, 2026-11-26, for Rules): one field to a
+   row, its label above it, the buttons last. Side by side, the Vocabulary fields ran out of the window. */
+.settings fieldset:is(.rule-form, .stacked) {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  max-width: 480px;
+}
+
+.settings fieldset:is(.rule-form, .stacked) > label {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 0;
+}
+
+.settings fieldset.rule-form > label:has(> input[type="checkbox"]) {
+  flex-direction: row;
+  align-items: center;
+}
+
+.settings fieldset:is(.rule-form, .stacked) > label > input:not([type="checkbox"]),
+.settings fieldset.stacked > label > textarea,
+.settings fieldset.rule-form > label > .choice,
+.settings fieldset.rule-form > label > .choice > button {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.settings fieldset:is(.rule-form, .stacked) .form-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+/* A term to a row: what it is heard as beside it, its buttons at the end. */
+.settings ul.vocabulary li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.settings ul.vocabulary li:last-child {
+  border-bottom: 0;
+}
+
+/* The term stays whole, up to half the row; what it is heard as takes the lines it needs beside it. Either
+   one, with no place to break, is broken where its room ends, and the buttons keep their size. */
+.settings ul.vocabulary li > strong {
+  flex: none;
+  max-width: 50%;
+  overflow-wrap: anywhere;
+}
+
+.settings ul.vocabulary li > span {
+  min-width: 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.settings ul.vocabulary li > button {
+  flex: none;
+}
+
+.settings ul.vocabulary li > button:first-of-type {
+  margin-left: auto;
+}
+
+.settings ul.vocabulary:empty {
+  display: none;
+}
+
+.problem {
+  color: var(--warn);
+}
+
+.settings fieldset.stacked > .problem {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+/* The accounts of the Calendars page: a quiet line under a button, and the steps to register the app oneself,
+   closed until asked for. */
+.settings .card .hint {
+  color: var(--muted);
+}
+
+.settings .card details {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.settings .card summary {
+  cursor: pointer;
+}
+
+.settings .card .steps {
+  margin: 8px 0;
+  padding-left: 20px;
+  color: var(--muted);
+}
+
+.settings .card .steps li {
+  margin: 4px 0;
+}
+
+/* The accounts of one service, one under the other, with a fine line between them. */
+.settings .card .accounts {
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings .card .accounts .account {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+
+.settings .card .accounts .account .hint {
+  margin: 4px 0;
+}
+
+/* The buttons of the accounts in the welcome window stand side by side, apart. */
+.firstrun .step-body > button + button {
+  margin-left: 6px;
+}
+
+/* ---- The welcome window ---- */
+
+/* The window has one size (560 by 680) and cannot be made larger: with a button on every step and the
+   download bar showing, everything down to Done has to fit. */
+.firstrun {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 24px 14px;
+}
+
+.firstrun .hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.firstrun .hero h1 {
+  font-size: 20px;
+}
+
+.firstrun .hero p {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+/* Each step in its card, with its number: a gold tick when done, a gold ring on the one that is next. */
+.firstrun .step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 9px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.firstrun .step-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.firstrun .step h2 {
+  font-size: 13px;
+  margin: 0;
+}
+
+.firstrun .step p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.firstrun .step p.problem {
+  color: var(--warn);
+}
+
+.firstrun .mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.firstrun .mark.done {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.firstrun .mark.current {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.firstrun .folder {
+  font-family: ui-monospace, monospace;
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+
+.firstrun progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+}
+
+.firstrun .actions {
+  justify-content: flex-end;
+  margin: 0;
+}
+
+/* ---- The live window ---- */
+
+.live {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+/* The bar across the top: what it says, then the buttons of the recording, which go under the text when the
+   window is too narrow for both. While a recording runs it is tinted red, with the dot. */
+.live .top {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 8px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.live .top.recording {
+  background: color-mix(in srgb, var(--rec) 10%, var(--surface));
+}
+
+.live .status {
+  display: flex;
+  flex: 1 1 22em;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  margin: 0;
+  color: var(--muted);
+}
+
+.live .status.recording {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.live .status.recording::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--rec);
+}
+
+/* Pause or Resume, Stop, the notice to copy, Start recording: at the far end, kept together while they fit and
+   wrapped among themselves when they are wider than the window (a long hotkey, a wide font). */
+.live .controls {
+  display: flex;
+  flex: 0 1 auto;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.live .controls button {
+  white-space: nowrap;
+}
+
+/* Since when it records: quiet, before the buttons. */
+.live .controls .since {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.live .controls kbd {
+  margin-left: 7px;
+}
+
+.live .controls [data-announce] {
+  background: none;
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+.live .controls [data-control="stop"] {
+  border-color: var(--rec);
+}
+
+/* Delete this recording: once it is over, under the bar, quiet and at the far end, so it is never hit for another
+   button. The main process asks before anything goes. */
+.live > .delete-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px 0;
+}
+
+.live > .delete-bar .delete-recording {
+  margin-left: auto;
+  background: none;
+  border-color: var(--line);
+  color: var(--warn);
+}
+
+.live > .language {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px 0;
+  color: var(--muted);
+}
+
+.live > .language .choice {
+  min-width: 9em;
+  color: var(--fg);
+}
+
+.live .recording-notices {
+  padding: 8px 16px 0;
+}
+
+.live .recording-notices .notice {
+  margin: 0 0 6px;
+}
+
+.live .panes {
+  display: flex;
+  flex: 1;
+  gap: 14px;
+  min-height: 0;
+  padding: 14px 16px 16px;
+}
+
+/* A deleted recording's panes stay in the page, hidden: the next recording in the window uses them again. */
+.live .panes[hidden] {
+  display: none;
+}
+
+/* Transcript and notes, each in its panel, under its name. */
+.live .transcript,
+.live .notes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.live .transcript {
+  flex: 1.25;
+  user-select: text;
+}
+
+/* The lines scroll inside the panel, under its name. The pane follows the newest line while it is at its end
+   (core/liveFollow.ts); the code moves it there itself, so the browser's own anchoring is left out. */
+.live .transcript .scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-anchor: none;
+}
+
+/* Shown once the owner scrolled up to read: under the lines, never over the last one. */
+.live .transcript .newest {
+  align-self: flex-end;
+  font-size: 12px;
+}
+
+/* Shown while words of one line are selected: under the lines too, so the line is never covered. */
+.live .transcript .correct {
+  align-self: flex-start;
+  font-size: 12px;
+}
+
+/* The panel of a correction (live/correct.tsx), under the lines; the pane holds still while it is open. */
+.live .correct-panel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.live .correct-panel p {
+  margin: 0;
+}
+
+.live .correct-panel label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.live .correct-panel .terms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.live .correct-panel .terms button,
+.live .correct-panel .hint {
+  font-size: 12px;
+}
+
+.live .correct-panel .hint {
+  color: var(--muted);
+}
+
+.live .correct-panel .form-buttons {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.live .notes {
+  flex: 1;
+}
+
+.live .transcript::before,
+.live .notes::before {
+  font-size: 11px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.live .transcript::before {
+  content: "Transcript";
+}
+
+.live .notes::before {
+  content: "My notes";
+}
+
+.live .transcript ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.live .line {
+  margin-bottom: 6px;
+}
+
+.live .line .time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Who speaks: the owner in gold, the others in light purple, a possible echo dimmed and slanted. */
+.live .line .who {
+  font-weight: 600;
+  color: var(--voice);
+}
+
+.live .line.me .who {
+  color: var(--accent);
+}
+
+.live .line.echo,
+.live .line.echo .who {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.live .empty {
+  margin: 0;
+  color: var(--muted);
+}
+
+.live textarea {
+  flex: 1;
+  resize: none;
+  font: inherit;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+}
+
+.live .notice {
+  margin: 0;
+  color: var(--warn);
+}
+
+/* The images the notes point at, small, with their times: a click opens one. */
+.live .images {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0 0 2px;
+  flex: none;
+}
+
+.live .images button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.live .images img {
+  display: block;
+  max-height: 56px;
+  max-width: 120px;
+}
+
+.live .images .time {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.live .saved {
+  margin: 0;
+  align-self: flex-end;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* The pill: the tray's line in a small window on top. The owner can drag it anywhere. */
+.pill {
+  height: 100vh;
+  line-height: calc(100vh - 2px);
+  padding: 0 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: default;
+  -webkit-app-region: drag;
+}
+
+/* While recording the whole bar turns a soft red; the text stays cream, and its dot is red. */
+.pill.recording {
+  background: color-mix(in srgb, var(--rec) 16%, var(--bg));
+  border-color: color-mix(in srgb, var(--rec) 55%, var(--line));
+  font-weight: 600;
+}
+
+.pill .dot {
+  color: var(--rec);
+}
+
+/* The window that names a manual recording (renderer/name). */
+.name-prompt {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+}
+
+.name-prompt-title {
+  font-size: 15px;
+  margin: 0;
+}
+
+/* The date sits above the field, as its label. */
+.name-prompt-field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+}
+
+.name-prompt-stamp {
+  font-size: 11px;
+  letter-spacing: 0.07em;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.name-prompt .problem {
+  margin: 0;
+}
+
+/* Save is the filled button, at the right; Keep the name is quiet beside it. */
+.name-prompt-buttons {
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 6px;
+}
+
+.name-prompt-buttons button[type="button"] {
+  background: none;
+  border-color: transparent;
+  color: var(--muted);
+}
+
+/* Delete takes the place of a name: at the other end from Save, so it is never pressed for it. */
+.name-prompt-buttons .delete-recording {
+  margin-right: auto;
+  color: var(--warn);
+}
+
+/* ---- The ask window ---- */
+
+/* One question (380 wide, as tall as it needs: core/display/ask.ts). What is asked is a label and what it is
+   about is the headline, as on the reminder card. The quiet answer sits apart, at the far side, so it is never
+   hit for the other one. */
+.ask {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  box-sizing: border-box;
+  padding: 12px 16px;
+}
+
+.ask h1 {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.ask .title {
+  max-width: 100%;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ask .note {
+  margin: 0;
+}
+
+.ask .buttons {
+  align-self: stretch;
+  align-items: center;
+  margin-top: 6px;
+}
+
+.ask button.quiet {
+  margin-left: auto;
+  background: none;
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.ask button.link {
+  margin-top: 4px;
+}
+
+.ask .countdown {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The main language of the record offer, under its buttons (core/display/ask.ts LANGUAGE). Its list opens over
+   the question: below it the window ends. */
+.ask .language {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  color: var(--muted);
+}
+
+.ask .language .choice {
+  min-width: 9em;
+  color: var(--fg);
+}
+
+/* Beside Rec in the menu bar window, and Join and record on the reminder card: no wider than its short name. */
+.short-choice {
+  display: inline-flex;
+}
+
+.short-choice > .choice {
+  min-width: 0;
+}
+
+/* ---- The strip of a dictation ---- */
+
+/* The window is the strip (560 by 72): a dot and up to two lines of the words. A few words are one line beside
+   the dot. Once they are more than two lines the newest are the ones that show: the text stands on the lower
+   edge of its two lines, and what is older leaves at the top. */
+.strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  height: 100vh;
+  padding: 12px 16px;
+  background: var(--surface);
+  font-size: 15px;
+  line-height: 24px;
+}
+
+.strip .dot {
+  flex: none;
+  color: var(--rec);
+  font-size: 11px;
+}
+
+.strip.typing .dot {
+  color: var(--accent);
+}
+
+.strip .words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+  max-height: 48px;
+  overflow: hidden;
+}
+
+.strip .words p {
+  flex: none;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* What the phrase that is being spoken says so far may still change. */
+.strip .open,
+.strip .hint {
+  color: var(--muted);
+}

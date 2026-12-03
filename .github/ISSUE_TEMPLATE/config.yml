@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A security problem
+    url: https://github.com/HigorAz/anotacai/security/advisories/new
+    about: Report it privately, never in an issue. SECURITY.md says what to include.
+  - name: How do I build or use it?
+    url: https://github.com/HigorAz/anotacai/blob/main/docs/guide.md
+    about: The guide covers everything the app does; docs/building.md covers the build.

@@ -1,0 +1,16 @@
+# Changelog
+
+What changed for someone who uses the app. Newest first.
+
+## 0.1.0
+
+The first public version. macOS 14.2 or newer; Windows builds from source and is experimental.
+
+- The next meeting in the menu bar, with a countdown, a reminder a minute before and one click to join.
+- Recording of the meetings you choose, with no bot in the call: your microphone and the computer's audio.
+- Transcription on the computer, in Portuguese and English, into one Markdown file for each meeting.
+- Speakers told apart, and named from the calendar invite, the Teams call window or voice memory.
+- A live transcript window while a meeting records.
+- Dictation into any app with a hotkey.
+- Optional summaries and briefs through Claude, off by default.
+- A read-only server that lets Claude Code or Claude Desktop search your meeting files.

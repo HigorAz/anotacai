@@ -1,0 +1,23 @@
+// Run inside the worktree at b768029: writes what the app wrote under its earlier name, from made-up meetings.
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+const root = process.argv[2] ?? '';
+const out = process.argv[3] ?? '';
+const { serializeMeeting } = await import(join(root, 'src/core/meetingFile/format.ts'));
+const { renderDigestBlock, applyDigest } = await import(join(root, 'src/core/claude/digest.ts'));
+const { FRONT } = await import(join(root, 'tests/unit/core/meetingFile/samples.ts'));
+const SECTIONS = {
+  Summary: 'We agreed on the plan.\n\nAna sends it on Friday.',
+  'Action items': '- [ ] Send the plan (Ana Souza)',
+  'My notes': 'Ask about the budget.\n\n<!-- a comment of mine -->',
+  Transcript: '[15:00:12] Me: oi, tudo bem?\n[15:00:15] Ana Souza: tudo, vamos começar',
+};
+writeFileSync(join(out, 'meeting.md'), serializeMeeting(FRONT, SECTIONS));
+writeFileSync(join(out, 'meeting-empty.md'), serializeMeeting(FRONT, {}));
+const block = renderDigestBlock(
+  '2026-11-24',
+  [{ ...FRONT, path: '/notes/meetings/2026-11-24 1500 Client Cadence.md', summaryText: 'We agreed on the plan.' }],
+  [],
+  { zone: 'America/Sao_Paulo', folder: '/notes/daily' },
+);
+writeFileSync(join(out, 'daily.md'), applyDigest('# 2026-11-24\n\nMine, above the block.\n', block));

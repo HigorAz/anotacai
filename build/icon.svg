@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+  <!-- Anotaçaí: gold sound bars rising from a bowl of açaí. The source of build/icon.icns and build/icon.ico
+       (scripts/make-icons.ts). Kept flat, with no <use>, so that sips draws it as browsers do. -->
+  <defs>
+    <linearGradient id="night" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a2259"/>
+      <stop offset="1" stop-color="#191023"/>
+    </linearGradient>
+  </defs>
+  <rect width="80" height="80" rx="18" fill="url(#night)"/>
+  <g fill="#f0b648">
+    <rect x="25.7" y="27" width="4.6" height="11" rx="2.3"/>
+    <rect x="33.2" y="19" width="4.6" height="19" rx="2.3"/>
+    <rect x="40.7" y="12" width="4.6" height="26" rx="2.3"/>
+    <rect x="48.2" y="21" width="4.6" height="17" rx="2.3"/>
+  </g>
+  <rect x="31" y="63" width="18" height="4.5" rx="2.2" fill="#d8cdb4"/>
+  <path d="M13 40h54a27 25 0 0 1-54 0z" fill="#f6efdf"/>
+  <ellipse cx="40" cy="40" rx="24" ry="5.5" fill="#4f2779"/>
+</svg>

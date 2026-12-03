@@ -1,0 +1,73 @@
+appId: app.anotacai.desktop
+productName: Anotacai
+directories:
+  output: dist
+files:
+  - out/**
+  - package.json
+beforePack: ./scripts/adhoc-signing.cjs
+# Takes Electron's camera and Bluetooth texts out of the Info.plist files, before the fuses and the signature.
+afterPack: ./scripts/usage-texts.cjs
+asar: true
+# Only what the system loads from a file: native modules and the libraries beside them. The JS wrapper of the
+# speech library stays inside the archive, under its integrity check.
+asarUnpack:
+  - "**/*.node"
+  - "**/node_modules/sherpa-onnx-darwin-*/**"
+  - "**/node_modules/sherpa-onnx-win-*/**"
+  - "**/node_modules/sherpa-onnx-linux-*/**"
+# Decision of 2026-11-24 (security): nothing else on this computer can start the app as Node or attach a debugger
+# to it and use its microphone and system audio permission. The MCP server is started with node, not with the app,
+# so it needs none of these. The test build turns the inspect arguments back on for Playwright only
+# (scripts/e2e-builder.cjs).
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  resetAdHocDarwinSignature: true
+protocols:
+  - name: Anotacai
+    schemes: [anotacai]
+mac:
+  target: dir
+  # Drawn from build/icon.svg by scripts/make-icons.ts.
+  icon: build/icon.icns
+  category: public.app-category.productivity
+  # Ad hoc: a plain build never reads the keychain (the beforePack hook holds that). `npm run install:mac` signs
+  # the built app with a certificate of your own.
+  identity: "-"
+  hardenedRuntime: false
+  # Signed with the app, as every binary inside it is.
+  extraResources:
+    - from: helper/bin/anotacai-helper
+      to: helper/anotacai-helper
+  extendInfo:
+    # The name people read. The files keep the name without accents: Electron does not start under one.
+    CFBundleDisplayName: "Anotaçaí"
+    LSUIElement: true
+    LSMinimumSystemVersion: "14.2"
+    NSMicrophoneUsageDescription: "Anotaçaí records your microphone while you are recording a meeting. Audio stays on this computer."
+    NSAudioCaptureUsageDescription: "Anotaçaí records the other side of the call while you are recording a meeting. Audio stays on this computer."
+    NSCalendarsFullAccessUsageDescription: "Anotaçaí reads your calendar to show your next meeting."
+win:
+  target: nsis
+  icon: build/icon.ico
+  # The key script of dictation, which Windows' own PowerShell runs: a file, outside the asar.
+  extraResources:
+    - from: resources/win/anotacai-keys.ps1
+      to: win/anotacai-keys.ps1
+# Unsigned, for this user only: no administrator, no certificate. anotacai:// is registered by scripts/installer.nsh.
+nsis:
+  oneClick: true
+  perMachine: false
+  allowElevation: false
+  include: scripts/installer.nsh
+  artifactName: Anotacai-Setup-${version}.exe
+# The MCP server, which Claude starts with Node: outside the asar, since Node cannot read inside one
+# (scripts/mcp-bundle.ts).
+extraResources:
+  - from: out-mcp/anotacai-mcp.mjs
+    to: mcp/anotacai-mcp.mjs

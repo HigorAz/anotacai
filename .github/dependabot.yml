@@ -1,0 +1,23 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # A release is taken only once it is a few days old: one that was published by mistake or with something bad
+    # in it is usually pulled within that time.
+    cooldown:
+      default-days: 3
+    open-pull-requests-limit: 5
+    groups:
+      patches-and-minors:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+    groups:
+      actions:
+        patterns: ['*']
