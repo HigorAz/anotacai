@@ -2,7 +2,7 @@
 
 What changed for someone who uses the app. Newest first.
 
-## 0.1.0
+## 0.1.0 (2026-12-03)
 
 The first public version. macOS 14.2 or newer; Windows builds from source and is experimental.
 

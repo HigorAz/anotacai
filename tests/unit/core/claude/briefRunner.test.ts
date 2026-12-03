@@ -287,8 +287,9 @@ test('only a file inside the briefs folder is opened', async () => {
   const { run } = runner();
   await run.tick([ev()], at(10 * MIN));
   const path = run.pathFor(ev().id) as string;
-  // The real path is what is opened: the one that was checked.
-  expect(await briefToOpen(path, briefs)).toBe(realpathSync(path));
+  // The real path is what is opened: the one that was checked. Read the system's way, as the app reads it: on
+  // Windows the plain reading leaves a short name (RUNNER~1) in the temporary folder as it is.
+  expect(await briefToOpen(path, briefs)).toBe(realpathSync.native(path));
   const outside = join(root, 'outside.md');
   writeFileSync(outside, 'x');
   expect(await briefToOpen(outside, briefs)).toBeUndefined();
@@ -318,6 +319,6 @@ test.skipIf(process.platform === 'win32')(
     symlinkSync(inside, join(briefs, 'in.md'));
     expect(await briefToOpen(join(briefs, 'out.md'), briefs)).toBeUndefined();
     expect(await briefToOpen(join(briefs, 'in.md'), briefs)).toBeUndefined();
-    expect(await briefToOpen(inside, briefs)).toBe(realpathSync(inside));
+    expect(await briefToOpen(inside, briefs)).toBe(realpathSync.native(inside));
   },
 );

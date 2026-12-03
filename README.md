@@ -9,7 +9,8 @@ want, can read.
 runs but has seen far less use. There is no download yet: you build it from the sources, which takes a few
 minutes.
 
-The name is Portuguese: "anota aí" ("note that down"), with an açaí in it.
+The name is a Brazilian pun: "anota essa aí" ("note that one down") and açaí, which also gives the app its
+colours and its icon. And yes, it is a joke on Granola.
 
 ![The menu bar window: today's meetings, each with Join and Rec](docs/images/popover.png)
 
