@@ -135,7 +135,7 @@ Not in the app.
 | @emnapi/core | 2.0.0-beta.2 | MIT |
 | @emnapi/runtime | 2.0.0-beta.2 | MIT |
 | @emnapi/wasi-threads | 2.2.0 | MIT |
-| @isaacs/fs-minipass | 4.0.1 | ISC |
+| @isaacs/nonrecursive-glob-match | 1.1.0 | BlueOak-1.0.0 |
 | @jridgewell/gen-mapping | 0.3.13 | MIT |
 | @jridgewell/remapping | 2.3.5 | MIT |
 | @jridgewell/resolve-uri | 3.1.3 | MIT |
@@ -244,7 +244,6 @@ Not in the app.
 | caniuse-lite | 1.0.30001828 | CC-BY-4.0 |
 | chai | 6.3.0 | MIT |
 | chalk | 4.1.2 | MIT |
-| chownr | 3.0.0 | BlueOak-1.0.0 |
 | chromium-pickle-js | 0.2.0 | MIT |
 | ci-info | 4.3.1 | MIT |
 | ci-info | 4.5.0 | MIT |
@@ -380,12 +379,9 @@ Not in the app.
 | mime-types | 2.1.35 | MIT |
 | mimic-response | 1.0.1 | MIT |
 | mimic-response | 3.1.0 | MIT |
-| minimatch | 10.2.6 | BlueOak-1.0.0 |
+| minimatch | 11.0.12 | BlueOak-1.0.0 |
 | minimatch | 3.1.5 | ISC |
 | minimatch | 5.1.9 | ISC |
-| minimatch | 9.0.9 | ISC |
-| minipass | 7.1.3 | BlueOak-1.0.0 |
-| minizlib | 3.1.0 | MIT |
 | mkdirp | 0.5.6 | MIT |
 | nanoid | 3.3.20 | MIT |
 | node-abi | 4.43.0 | MIT |
@@ -453,7 +449,7 @@ Not in the app.
 | strip-ansi | 6.0.1 | MIT |
 | sumchecker | 3.0.1 | Apache-2.0 |
 | supports-color | 7.2.0 | MIT |
-| tar | 7.5.24 | BlueOak-1.0.0 |
+| tar | 8.1.7 | BlueOak-1.0.0 |
 | temp | 0.9.4 | MIT |
 | temp-file | 3.4.0 | MIT |
 | tiny-async-pool | 1.3.0 | MIT |
@@ -489,21 +485,20 @@ Not in the app.
 | y18n | 5.0.8 | ISC |
 | yallist | 3.1.1 | ISC |
 | yallist | 4.0.0 | ISC |
-| yallist | 5.0.0 | BlueOak-1.0.0 |
 | yargs | 17.7.3 | MIT |
 | yargs-parser | 21.1.1 | ISC |
 | yocto-queue | 0.1.0 | MIT |
 
 ## Licences counted
 
-- MIT: 309
+- MIT: 308
 - Apache-2.0: 48
-- ISC: 37
+- ISC: 35
 - MPL-2.0: 12
 - BSD-3-Clause: 11
 - MIT OR Apache-2.0: 11
-- BlueOak-1.0.0: 9
 - BSD-2-Clause: 7
+- BlueOak-1.0.0: 7
 - (MIT OR CC0-1.0): 1
 - (WTFPL OR MIT): 1
 - 0BSD: 1
