@@ -3,12 +3,19 @@ import type { Timers } from '../recording/captures.ts';
 // The dictation key, as the owner presses it. A press held longer than HOLD_MS talks until it is let go; a shorter
 // one (a tap) starts it, and the next press ends it. Escape (cancel) drops what was said. It ends by itself after
 // MAX_MS, keeping what was said. It is refused while a recording runs, since the meeting would hear it anyway, and
-// a recording that starts drops it. `begin` opens the microphone; `end` closes it and, with keep, makes the text,
-// after which `finished` says the text was typed (or could not be). Nothing here knows audio or text.
+// a recording that starts (or is resumed) drops it. A paused recording hears nothing, so dictation goes on then.
+// `begin` opens the microphone; `end` closes it and, with keep, makes the text, after which `finished` says the
+// text was typed (or could not be). Nothing here knows audio or text.
 
 export type DictationPhase = 'idle' | 'listening' | 'transcribing';
 export const HOLD_MS = 300;
 export const MAX_MS = 120_000;
+
+/**
+ * Whether a recording in this state (RecordingStatus['state']) refuses dictation: one that records, starts or
+ * stops does; a paused one drops what comes in, so the meeting never hears the dictation.
+ */
+export const recordingRefusesDictation = (state: string): boolean => state !== 'idle' && state !== 'paused';
 
 export type DictationDeps = {
   timers: Timers;
