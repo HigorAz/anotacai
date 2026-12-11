@@ -796,7 +796,7 @@ function start(): void {
             set: (action: () => void, ms: number) => setTimeout(action, ms),
             clear: (t: unknown) => clearTimeout(t as NodeJS.Timeout),
           };
-          const log = (code: string) => console.info(`hotkeys: ${code}`);
+          const log = (code: string) => note(`hotkeys: ${code}`);
           if (winKeys) {
             const keys = winKeys.available ? winHotkey(accelerator) : undefined;
             if (!keys) return undefined;
@@ -827,7 +827,7 @@ function start(): void {
           if (isDown) rec.dictation.down();
           else rec.dictation.up();
         },
-        log: (line) => console.info(line),
+        log: note,
       });
   app.on('will-quit', () => hotkeys?.close());
   // A hotkey field listens: the keys come back when it stops, when Settings loses the focus or closes, or when its

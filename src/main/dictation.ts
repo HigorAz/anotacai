@@ -215,6 +215,18 @@ export function createAppDictation(deps: AppDictationDeps) {
       controller.recordingStarted();
       transcriber.close();
     },
+    /**
+     * The recording's state changed. One that refuses dictation now (a paused one was resumed) drops a dictation
+     * that listens, as a start does, and the model's memory goes back; a text already being made is still typed.
+     */
+    recordingChanged(): void {
+      if (!deps.recording()) return;
+      if (controller.phase() === 'listening') {
+        controller.recordingStarted();
+        deps.log('dictation-dropped-resumed');
+      }
+      if (controller.phase() === 'idle') transcriber.close();
+    },
     close(): void {
       controller.cancel();
       transcriber.close();

@@ -63,6 +63,8 @@ function world(
   let sounds = 0;
   const shown: (DictationStrip | undefined)[] = [];
   const liveNow = { on: over.live ?? false };
+  const recordingNow = { on: over.recording ?? false };
+  const logged: string[] = [];
   const startedAtShow: number[] = []; // how often the microphone had been asked for at each show
   let cancelOnEscape: (() => void) | undefined;
   let handlers: { message(m: unknown): void; exit(): void } | undefined;
@@ -70,7 +72,7 @@ function world(
     timers: { set: (a, ms) => setTimeout(a, ms), clear: (t) => clearTimeout(t as NodeJS.Timeout) },
     now: () => now,
     modelReady: () => over.model ?? true,
-    recording: () => over.recording ?? false,
+    recording: () => recordingNow.on,
     createSource: () => {
       if (over.sourceThrows?.shift()) throw new Error('no window');
       const s = new Source();
@@ -119,10 +121,12 @@ function world(
       if (over.showThrows) throw new Error('no window');
     },
     changed: (p) => phases.push(p),
-    log: () => {},
+    log: (code) => void logged.push(code),
   });
   return {
     d,
+    recordingNow,
+    logged,
     sources,
     posted,
     pasted,
@@ -268,6 +272,38 @@ describe('dictation in the app', () => {
     await flush();
     expect(w.pasted).toEqual([]);
     expect(w.d.phase()).toBe('idle');
+  });
+
+  test('a paused recording lets it listen; when the recording goes on again the dictation that listens is dropped', async () => {
+    const w = world({ said: 'x' });
+    // Paused: the recording refuses nothing, and a change of it leaves the dictation alone.
+    w.d.down();
+    w.sources[0]?.say(16_000);
+    w.d.recordingChanged();
+    expect(w.d.phase()).toBe('listening');
+    // Resumed.
+    w.recordingNow.on = true;
+    w.d.recordingChanged();
+    await flush();
+    expect(w.pasted).toEqual([]);
+    expect(w.notices).toEqual([]);
+    expect(w.d.phase()).toBe('idle');
+    expect(w.sources[0]?.stops).toBe(1);
+    expect(w.logged).toEqual(['dictation-dropped-resumed']);
+  });
+
+  test('a text already being made when the recording goes on is still typed', async () => {
+    const w = world({ said: 'feito' });
+    w.d.down();
+    w.sources[0]?.say(16_000);
+    w.hold(1500);
+    w.d.up();
+    w.recordingNow.on = true;
+    w.d.recordingChanged();
+    await flush();
+    await flush();
+    expect(w.pasted).toEqual(['feito']);
+    expect(w.logged).toEqual([]);
   });
 });
 

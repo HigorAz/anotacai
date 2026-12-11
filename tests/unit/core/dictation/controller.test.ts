@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { createDictation, HOLD_MS, MAX_MS } from '../../../../src/core/dictation/controller.ts';
+import {
+  createDictation,
+  HOLD_MS,
+  MAX_MS,
+  recordingRefusesDictation,
+} from '../../../../src/core/dictation/controller.ts';
 
 function world(recording = false) {
   let now = 0;
@@ -87,6 +92,14 @@ describe('dictation: hold to talk, or tap to start and tap to stop', () => {
     w.d.down();
     w.d.recordingStarted();
     expect(w.calls).toEqual(['begin', 'phase listening', 'end drop', 'phase idle']);
+  });
+
+  test('a recording that records, starts or stops refuses it; a paused one does not, as nothing is heard then', () => {
+    // RecordingStatus['state'], as service.shown() gives it.
+    expect(recordingRefusesDictation('idle')).toBe(false);
+    expect(recordingRefusesDictation('paused')).toBe(false);
+    expect(recordingRefusesDictation('recording')).toBe(true);
+    expect(recordingRefusesDictation('stopping')).toBe(true);
   });
 
   test('a press while the text is being made does nothing, and the cap timer is gone after an end', () => {

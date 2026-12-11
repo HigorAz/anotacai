@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { app, clipboard, dialog, globalShortcut, Notification, powerMonitor, shell } from 'electron';
+import { recordingRefusesDictation } from '../core/dictation/controller.ts';
 import { pasteResultOf } from '../core/dictation/setup.ts';
 import type { DictationStrip } from '../core/dictation/strip.ts';
 import type { Ask } from '../core/display/ask.ts';
@@ -1121,7 +1122,7 @@ export function startRecording(parts: RecordingParts) {
     timers: realTimers,
     now: () => Date.now(),
     modelReady: () => parts.fakeStt !== undefined || modelsInstalled(modelsDir, ['parakeet-v3', 'vad']),
-    recording: () => service.shown().state !== 'idle',
+    recording: () => recordingRefusesDictation(service.shown().state),
     createSource: () =>
       createCaptureSource({ page, preload, timers: realTimers, tone: parts.test, microphone }),
     spawnWorker: (handlers) =>
@@ -1165,13 +1166,21 @@ export function startRecording(parts: RecordingParts) {
         if (!parts.test && globalShortcut.isRegistered('Escape')) globalShortcut.unregister('Escape');
       },
     },
-    notify: (n) => notice(DICTATION_NOTICES[n]),
+    notify: (n) => {
+      // The code alone, so that a press that did nothing can be read afterwards.
+      parts.keep?.(`recording: dictation: ${n}`);
+      notice(DICTATION_NOTICES[n]);
+    },
     live: () => parts.dictationStrip !== undefined && parts.settings().dictationLive,
     show: (view) => parts.dictationStrip?.(view),
     changed: () => parts.changed(),
     log,
   });
   app.on('will-quit', () => dictation.close());
+  // A paused recording lets dictation go on; one that goes on again takes a listening dictation away.
+  service.on((e) => {
+    if (e.type === 'change') dictation.recordingChanged();
+  });
 
   return {
     control,

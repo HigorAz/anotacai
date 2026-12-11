@@ -156,8 +156,8 @@ the last list and marks it as old.
 - **Dictation** (macOS and Windows): hold `Control+Alt+D`, talk, and let go; or tap it, talk, and tap it again. What you
   said is typed where the cursor is, in any app, and the clipboard gets back what it held. Escape drops it, and
   it stops by itself after two minutes. A short sound says when the microphone hears (Settings, Dictation). The
-  menu bar says Dictating while it listens. It is off while a recording runs, and a recording that starts drops
-  it. The audio and the text stay in memory and are never written or logged; the speech model runs in a process
+  menu bar says Dictating while it listens. It is off while a recording runs, and a recording that starts or is
+  resumed drops it; while a recording is paused it works, since the recording hears nothing then. The audio and the text stay in memory and are never written or logged; the speech model runs in a process
   of its own, which ends after five minutes without a dictation. It needs Accessibility: Settings, Dictation has
   Allow... and Test paste, which types `Anotaçaí can type here.` into the field you click within 3 seconds. Into
   a password field, or without Accessibility, nothing is typed and the text is left on the clipboard.
