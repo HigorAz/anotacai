@@ -1,0 +1,142 @@
+name: release
+# The files people download are made here, on GitHub's own machines, from a version tag on main: the disk image
+# for macOS and the installer for Windows. A run started by hand is a rehearsal: it builds both files, keeps them
+# with the run for a week, and creates no release. docs/releasing.md says how a release is cut.
+#
+# This is the only workflow that sees a secret and the only one with a token that can write, so
+# tests/unit/scripts/release-workflow.test.ts holds what it may do:
+# - it never runs for a pull request, so no fork can start it or change what it runs;
+# - the certificate kept for downloads is seen by the macOS build only, in the environment "release", which asks
+#   the owner before each run and takes tags v* and main only;
+# - the token can only read, except in the job that creates the release, which is always a draft: the owner
+#   reads it and publishes it by hand.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  ref:
+    name: the tag is the version, on main
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Actions are named by commit, with the release beside it: a tag can be moved, a commit cannot.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+      - run: node scripts/release-check.ts ref
+
+  build-mac:
+    name: the disk image for macOS
+    needs: ref
+    if: ${{ !github.event.repository.private }}
+    runs-on: macos-latest
+    environment: release
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      # The certificate goes into a keychain made for this run, which only codesign may use.
+      - name: the certificate kept for downloads
+        env:
+          RELEASE_CERT_P12: ${{ secrets.RELEASE_CERT_P12 }}
+          RELEASE_CERT_PASSWORD: ${{ secrets.RELEASE_CERT_PASSWORD }}
+        run: scripts/release-keychain.sh add
+      - name: build, sign and make the image
+        env:
+          ANOTACAI_RELEASE_IDENTITY: Anotacai Release Signing
+        run: npm run release:mac
+      - name: the keychain goes, however the build ended
+        if: ${{ always() }}
+        run: scripts/release-keychain.sh remove
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mac
+          path: dist/Anotacai-mac-arm64.dmg
+          if-no-files-found: error
+          retention-days: 7
+
+  build-win:
+    name: the installer for Windows
+    needs: ref
+    if: ${{ !github.event.repository.private }}
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run dist:win
+      # The build names the installer after the version; the pages link to one name that never changes.
+      - name: the name the pages link to
+        shell: bash
+        run: |
+          set -euo pipefail
+          built=(dist/Anotacai-Setup-[0-9]*.exe)
+          [ "${#built[@]}" -eq 1 ] && [ -f "${built[0]}" ]
+          cp "${built[0]}" dist/Anotacai-Setup-win-x64.exe
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: win
+          path: dist/Anotacai-Setup-win-x64.exe
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: the draft release
+    needs: [ref, build-mac, build-win]
+    if: ${{ !github.event.repository.private && github.ref_type == 'tag' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: release
+          merge-multiple: true
+      - name: checksums
+        working-directory: release
+        run: sha256sum Anotacai-mac-arm64.dmg Anotacai-Setup-win-x64.exe > SHA256SUMS.txt
+      # A signed record, kept by GitHub, that these two files were built by this workflow from this commit.
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            release/Anotacai-mac-arm64.dmg
+            release/Anotacai-Setup-win-x64.exe
+      - name: the draft, for the owner to read and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node scripts/release-check.ts notes > "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Anotaçaí ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md" release/Anotacai-mac-arm64.dmg release/Anotacai-Setup-win-x64.exe release/SHA256SUMS.txt
