@@ -31,7 +31,8 @@
     "dist:mac": "npm run build:helper && node scripts/dist.ts mac",
     "dist:win": "node scripts/dist.ts win",
     "dist:e2e": "node scripts/dist.ts e2e",
-    "install:mac": "node scripts/install-mac.ts"
+    "install:mac": "node scripts/install-mac.ts",
+    "release:mac": "node scripts/release-mac.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
