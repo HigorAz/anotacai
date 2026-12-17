@@ -16,8 +16,9 @@ import { afterAll, expect, test } from 'vitest';
 import { APP_ID, ENTITLEMENTS, type RunResult } from '../../../scripts/install-mac.ts';
 import { DMG_NAME, IDENTITY_ENV, type ReleaseDeps, release } from '../../../scripts/release-mac.ts';
 
-// The download for macOS is made against a fake Mac, as the install is: security, npm, codesign, plutil, ditto
-// and hdiutil are answered here. Nothing real is signed, and no disk image is made or opened.
+// The download for macOS is made against a fake Mac, as the install is: security, git, codesign, plutil, ditto
+// and hdiutil are answered here. Nothing real is signed, and no disk image is made or opened. The app is there
+// before the script runs, as `npm run dist:mac` leaves it: the script itself never builds.
 
 const NAME = 'Anotacai Test Release';
 const HASH = '0123456789ABCDEF0123456789ABCDEF01234567';
@@ -50,8 +51,13 @@ type World = {
   image: { volume?: string; holds: string[]; link?: string; format?: string };
   state: {
     identities: string;
-    build: number;
+    /** Whether `npm run dist:mac` ran before: the app is in dist. */
+    built: boolean;
+    /** The commit the app carries, and the commit of the checkout. */
     commit: string;
+    head: string;
+    /** How many times letting the image go fails before it works. */
+    detachFails: number;
     verify: boolean;
     /** Whether the app verifies where the image is opened. */
     verifyInImage: boolean;
@@ -72,14 +78,17 @@ function makeWorld(over: Partial<Pick<ReleaseDeps, 'env' | 'platform' | 'arch'>>
   const image: World['image'] = { holds: [] };
   const state: World['state'] = {
     identities: `  1) ${HASH} "${NAME}" (CSSMERR_TP_NOT_TRUSTED)\n     1 identities found\n`,
-    build: 0,
+    built: true,
     commit: COMMIT,
+    head: COMMIT,
+    detachFails: 0,
     verify: true,
     verifyInImage: true,
     create: true,
     attach: true,
   };
   let mounted: string | undefined;
+  let laidOut = false;
 
   function build() {
     rmSync(built, { recursive: true, force: true });
@@ -134,6 +143,10 @@ function makeWorld(over: Partial<Pick<ReleaseDeps, 'env' | 'platform' | 'arch'>>
       return ok();
     }
     if (verb === 'detach') {
+      if (state.detachFails > 0) {
+        state.detachFails -= 1;
+        return failed('hdiutil: couldn\'t unmount "disk4" - Resource busy');
+      }
       mounted = undefined;
       return ok();
     }
@@ -147,13 +160,13 @@ function makeWorld(over: Partial<Pick<ReleaseDeps, 'env' | 'platform' | 'arch'>>
     cwd,
     say: (line) => said.push(line),
     run(cmd, args) {
+      // What the build left, as the test set it up before the script's first command.
+      if (!laidOut && state.built) build();
+      laidOut = true;
       calls.push([cmd, ...args]);
       if (cmd === 'security') return ok(state.identities);
-      if (cmd === 'npm') {
-        if (state.build !== 0) return { status: state.build, stdout: '', stderr: '' };
-        build();
-        return ok();
-      }
+      if (cmd === 'git')
+        return args.join(' ') === 'rev-parse HEAD' ? ok(`${state.head}\n`) : failed('fake git');
       if (cmd === 'codesign') return codesign(args);
       if (cmd === 'plutil') {
         const file = args.at(-1) ?? '';
@@ -225,11 +238,28 @@ test('a release identity that is not in the keychain is refused before the build
 
 // ---- The build ----
 
-test('a build that fails is not signed, and no image is made', () => {
+test('it never builds: the app comes from the build before it, and nothing of npm runs beside the certificate', () => {
   const world = makeWorld();
-  world.state.build = 2;
+  expect(release(world.deps)).toBe(0);
+  expect(ran(world, 'npm')).toEqual([]);
+  expect(ran(world, 'node')).toEqual([]);
+});
+
+test('without a built app nothing is signed, and it says how to build one', () => {
+  const world = makeWorld();
+  world.state.built = false;
   expect(release(world.deps)).toBe(1);
-  expect(ran(world, 'npm')).toEqual([['npm', 'run', 'dist:mac']]);
+  expect(output(world)).toContain('npm run dist:mac');
+  expect(signedPaths(world)).toEqual([]);
+  expect(madeImage(world)).toBe(false);
+});
+
+test('an app built from another commit than the checkout is not given out', () => {
+  const world = makeWorld();
+  world.state.head = 'f'.repeat(40);
+  expect(release(world.deps)).toBe(1);
+  expect(output(world)).toContain(COMMIT);
+  expect(output(world)).toContain('f'.repeat(40));
   expect(signedPaths(world)).toEqual([]);
   expect(madeImage(world)).toBe(false);
 });
@@ -306,7 +336,7 @@ test('an image from an earlier run is made again, never given out as it was', ()
   const world = makeWorld();
   mkdirSync(dirname(world.dmg), { recursive: true });
   writeFileSync(world.dmg, 'an old image');
-  world.state.build = 2;
+  world.state.verify = false;
   expect(release(world.deps)).toBe(1);
   expect(existsSync(world.dmg)).toBe(false);
 });
@@ -336,6 +366,25 @@ test('an app that does not verify inside the image leaves no image behind, and t
   expect(ran(world, 'hdiutil').at(-1)?.slice(0, 2)).toEqual(['hdiutil', 'detach']);
 });
 
+test('an image that is busy is let go by force at the second try, and the release goes on', () => {
+  const world = makeWorld();
+  world.state.detachFails = 1;
+  expect(release(world.deps)).toBe(0);
+  const detaches = ran(world, 'hdiutil').filter((c) => c[1] === 'detach');
+  expect(detaches).toHaveLength(2);
+  expect(detaches[0]).not.toContain('-force');
+  expect(detaches[1]).toContain('-force');
+  expect(existsSync(world.dmg)).toBe(true);
+});
+
+test('an image that cannot be let go at all is not given out', () => {
+  const world = makeWorld();
+  world.state.detachFails = 2;
+  expect(release(world.deps)).toBe(1);
+  expect(output(world)).toMatch(/let go|detach/i);
+  expect(existsSync(world.dmg)).toBe(false);
+});
+
 test.each([
   ['cannot be made', 'create'],
   ['cannot be opened', 'attach'],
@@ -356,7 +405,29 @@ test('nothing but the image is left in dist beside the build', () => {
 
 // ---- Wiring ----
 
-test('npm run release:mac runs this script', () => {
+test('npm run release:mac builds the usual way, then runs this script on what was built', () => {
   const scripts: Record<string, string> = JSON.parse(readFileSync('package.json', 'utf8')).scripts;
-  expect(scripts['release:mac']).toBe('node scripts/release-mac.ts');
+  expect(scripts['release:mac']).toBe('npm run dist:mac && node scripts/release-mac.ts');
+});
+
+test('the script reads nothing of what npm installed: the job that holds the certificate installs nothing', () => {
+  // Followed through every file it imports, to the end.
+  const seen = new Set<string>();
+  const follow = (file: string) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    for (const m of readFileSync(file, 'utf8').matchAll(/^import [^;]*? from '([^']+)';/gms)) {
+      const from = m[1] ?? '';
+      if (from.startsWith('node:')) continue;
+      expect(from.startsWith('.'), `${file} imports ${from}`).toBe(true);
+      follow(join(dirname(file), from));
+    }
+  };
+  follow('scripts/release-mac.ts');
+  expect([...seen].sort()).toEqual([
+    'scripts/install-mac.ts',
+    'scripts/is-main.ts',
+    'scripts/release-mac.ts',
+    'src/shared/brand.ts',
+  ]);
 });

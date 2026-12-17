@@ -6,7 +6,7 @@
 # the next. Lose the key and the next version makes macOS ask everyone again, so keep a copy of the folder.
 #
 # Nothing leaves this computer here. The folder it writes can be read by you only:
-#   key.pem, cert.pem   the key and the certificate
+#   key.pem, cert.pem   the key and the certificate. The key is not locked: whoever reads it can sign as you
 #   cert.p12            both in one file, locked with the password in password.txt
 #   cert.p12.base64     that file as text, which is what the secret RELEASE_CERT_P12 holds
 set -euo pipefail
@@ -22,6 +22,8 @@ fi
 umask 077
 mkdir -p "$dir"
 cd "$dir"
+# Half a certificate is none: if a step fails, the folder goes, so the next run starts clean.
+trap 'cd / && rm -rf "$dir" && echo "It failed, and $dir was removed: nothing was made." >&2' ERR
 
 # The system's own openssl: the keychain reads the .p12 it writes.
 /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 3650 \

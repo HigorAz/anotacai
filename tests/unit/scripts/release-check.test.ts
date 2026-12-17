@@ -4,41 +4,6 @@ import { notes, refProblem } from '../../../scripts/release-check.ts';
 // What the release workflow asks before it builds (is this the tag of this version, on main?) and what it
 // writes on the draft release (this version's part of the changelog, and where the install guide is).
 
-const tag = (over: Partial<Parameters<typeof refProblem>[0]> = {}) => ({
-  type: 'tag',
-  name: 'v0.2.0',
-  version: '0.2.0',
-  onMain: true,
-  ...over,
-});
-
-test('a tag that is the version, on a commit of main, is a release', () => {
-  expect(refProblem(tag())).toBeUndefined();
-});
-
-test.each([
-  ['another version', { name: 'v0.3.0' }],
-  ['the version without its v', { name: '0.2.0' }],
-  ['a longer name that starts with the version', { name: 'v0.2.0-rc.1' }],
-])('a tag with %s is refused, and the answer names both', (_, over) => {
-  const problem = refProblem(tag(over));
-  expect(problem).toContain(over.name);
-  expect(problem).toContain('0.2.0');
-});
-
-test('a tag on a commit that is not on main is refused: only what was merged is given out', () => {
-  expect(refProblem(tag({ onMain: false }))).toMatch(/main/);
-});
-
-test('a run started by hand is a rehearsal, from main only', () => {
-  expect(refProblem({ type: 'branch', name: 'main', version: '0.2.0', onMain: true })).toBeUndefined();
-  expect(refProblem({ type: 'branch', name: 'some-branch', version: '0.2.0', onMain: false })).toMatch(
-    /main/,
-  );
-  // A branch that happens to be at a commit of main is still not main.
-  expect(refProblem({ type: 'branch', name: 'v0.2.0', version: '0.2.0', onMain: true })).toMatch(/main/);
-});
-
 const CHANGELOG = [
   '# Changelog',
   '',
@@ -60,6 +25,52 @@ const CHANGELOG = [
   '- The next meeting in the menu bar.',
   '',
 ].join('\n');
+
+const tag = (over: Partial<Parameters<typeof refProblem>[0]> = {}) => ({
+  type: 'tag',
+  name: 'v0.2.0',
+  version: '0.2.0',
+  onMain: true,
+  changelog: CHANGELOG,
+  ...over,
+});
+
+test('a tag that is the version, on a commit of main, is a release', () => {
+  expect(refProblem(tag())).toBeUndefined();
+});
+
+test.each([
+  ['another version', { name: 'v0.3.0' }],
+  ['the version without its v', { name: '0.2.0' }],
+  ['a longer name that starts with the version', { name: 'v0.2.0-rc.1' }],
+])('a tag with %s is refused, and the answer names both', (_, over) => {
+  const problem = refProblem(tag(over));
+  expect(problem).toContain(over.name);
+  expect(problem).toContain('0.2.0');
+});
+
+test('a tag on a commit that is not on main is refused: only what was merged is given out', () => {
+  expect(refProblem(tag({ onMain: false }))).toMatch(/main/);
+});
+
+test('a tag for a version the changelog says nothing about is refused before anything is built', () => {
+  expect(refProblem(tag({ name: 'v0.3.0', version: '0.3.0' }))).toMatch(/CHANGELOG\.md/);
+});
+
+test('a rehearsal does not need its part of the changelog yet', () => {
+  expect(
+    refProblem({ type: 'branch', name: 'main', version: '0.3.0', onMain: true, changelog: CHANGELOG }),
+  ).toBeUndefined();
+});
+
+test('a run started by hand is a rehearsal, from main only', () => {
+  const branch = (name: string, onMain: boolean) =>
+    refProblem({ type: 'branch', name, version: '0.2.0', onMain, changelog: CHANGELOG });
+  expect(branch('main', true)).toBeUndefined();
+  expect(branch('some-branch', false)).toMatch(/main/);
+  // A branch that happens to be at a commit of main is still not main.
+  expect(branch('v0.2.0', true)).toMatch(/main/);
+});
 
 const repo = 'https://github.com/example/anotacai';
 

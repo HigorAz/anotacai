@@ -1,5 +1,10 @@
-// `npm run release:mac`: builds Anotaçaí, signs it with the certificate kept for downloads and writes the disk
-// image people download, dist/Anotacai-mac-arm64.dmg. The release workflow runs it; docs/releasing.md says how.
+// `node scripts/release-mac.ts`: signs the Anotaçaí that `npm run dist:mac` built with the certificate kept for
+// downloads and writes the disk image people download, dist/Anotacai-mac-arm64.dmg. `npm run release:mac` does
+// both on one Mac; the release workflow builds in one job and runs this script in another, which holds the
+// certificate and installs nothing from npm. docs/releasing.md says how a release is cut.
+//
+// This script never builds, and it reads nothing but Node's own modules and three files of this repository
+// (tests/unit/scripts/release-mac.test.ts holds that), so no code of anyone else runs beside the certificate.
 //
 // The app is signed exactly as `npm run install:mac` signs it (signApp in scripts/install-mac.ts), with another
 // certificate: a self-signed one that is used for downloads only. macOS does not trust it, so the first open
@@ -7,7 +12,8 @@
 // checks the identifier plus the certificate and not the build.
 //
 // The certificate is named, never stored: ANOTACAI_RELEASE_IDENTITY. The identity of the install is never taken
-// in its place, nothing is signed ad hoc, and a build with changes that are not committed is not given out.
+// in its place, nothing is signed ad hoc, and only an app built from the commit of this checkout, with nothing
+// uncommitted in it, is given out.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
@@ -39,7 +45,13 @@ function verifyInImage(deps: ReleaseDeps, dmg: string, at: string, name: string,
   try {
     verifySigned(deps, join(at, 'Anotacai.app'), name, hash);
   } finally {
-    deps.run('hdiutil', ['detach', at]);
+    // Busy for a moment after a read is common; the second try does not wait to be asked.
+    if (
+      deps.run('hdiutil', ['detach', at]).status !== 0 &&
+      deps.run('hdiutil', ['detach', '-force', at]).status !== 0
+    )
+      // biome-ignore lint/correctness/noUnsafeFinally: an image that stays open is not given out, whatever came before.
+      throw new Stop(`The image could not be let go again (hdiutil detach ${at}); it is not given out.`);
   }
 }
 
@@ -66,16 +78,17 @@ function steps(deps: ReleaseDeps): void {
   rmSync(dmg, { force: true });
   tidy();
 
-  deps.say('Building (npm run dist:mac)...');
-  const build = deps.run('npm', ['run', 'dist:mac']);
-  if (build.status !== 0) throw new Stop('The build failed; nothing was signed and no image was made.');
   const app = builtApp(deps.cwd, deps.arch);
-  if (!existsSync(app)) throw new Stop(`The build did not write ${app}.`);
-  const commit = commitOf(deps, app);
+  if (!existsSync(app)) throw new Stop(`${app} is not there. Build it first: npm run dist:mac.`);
+  const commit = commitOf(deps, app, 'nothing was signed');
   if (!/^[0-9a-f]{40}$/.test(commit))
     throw new Stop(
       `The build has changes that are not committed (${commit}). A download is made from a commit.`,
     );
+  // The app may come from another job, or from an earlier day: it must be the build of what is checked out.
+  const head = deps.run('git', ['rev-parse', 'HEAD']).stdout.trim();
+  if (head !== commit)
+    throw new Stop(`The app was built from ${commit} and this checkout is at ${head || 'no commit'}.`);
 
   deps.say(`Signing with "${name}"...`);
   signApp(deps, app, name, hash);

@@ -245,12 +245,12 @@ export function builtApp(cwd: string, arch: string): string {
 }
 
 /** The commit the built app shows, from the AnotacaiCommit key scripts/dist.ts puts in its Info.plist. */
-export function commitOf(deps: Runs, app: string): string {
+export function commitOf(deps: Runs, app: string, nothing = 'nothing was installed'): string {
   const plist = join(app, 'Contents', 'Info.plist');
   const read = deps.run('plutil', ['-extract', 'AnotacaiCommit', 'raw', '-o', '-', plist]);
   const text = read.stdout.trim();
   if (read.status !== 0 || !/^(?:[0-9a-f]{40}(?:-dirty)?|uncommitted)$/.test(text))
-    throw new Stop(`The commit could not be read back from ${plist}; nothing was installed.`);
+    throw new Stop(`The commit could not be read back from ${plist}; ${nothing}.`);
   return text;
 }
 

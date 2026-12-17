@@ -1,6 +1,7 @@
 // What the release workflow asks before it builds, and what it writes on the draft release.
 //
-//   node scripts/release-check.ts ref     is this the tag of this version, on a commit of main?
+//   node scripts/release-check.ts ref     is this the tag of this version, on a commit of main, and does the
+//                                         changelog say what is in it?
 //   node scripts/release-check.ts notes   this version's part of CHANGELOG.md, and where the install guide is
 //
 // Both read the run from the variables GitHub sets (GITHUB_REF_TYPE, GITHUB_REF_NAME, GITHUB_SHA,
@@ -17,6 +18,8 @@ export type Ref = {
   version: string;
   /** Whether the commit of the run is a commit of main. */
   onMain: boolean;
+  /** CHANGELOG.md, as it is at that commit. */
+  changelog: string;
 };
 
 /** Why this run must not build, in one sentence, or nothing when it may. */
@@ -25,6 +28,12 @@ export function refProblem(ref: Ref): string | undefined {
     if (ref.name !== `v${ref.version}`)
       return `The tag is ${ref.name} and package.json says ${ref.version}: a release is tagged v${ref.version}.`;
     if (!ref.onMain) return `The commit of ${ref.name} is not on main: only what was merged is given out.`;
+    // Asked here, before anything is built: the draft is written from this at the very end.
+    try {
+      notes(ref.changelog, ref.version, '');
+    } catch (error) {
+      return error instanceof Error ? error.message : String(error);
+    }
     return undefined;
   }
   // Started by hand: a rehearsal, which builds the files and creates no release.
@@ -74,6 +83,7 @@ if (isMain(import.meta.url)) {
       name: env.GITHUB_REF_NAME ?? '',
       version,
       onMain,
+      changelog: readFileSync('CHANGELOG.md', 'utf8'),
     });
     if (problem !== undefined) {
       console.error(problem);
