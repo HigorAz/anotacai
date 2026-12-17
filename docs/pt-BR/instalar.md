@@ -111,6 +111,9 @@ onde estão o download e esse arquivo:
 shasum -a 256 --ignore-missing -c SHA256SUMS.txt
 ```
 
+A resposta é `Anotacai-mac-arm64.dmg: OK`. Qualquer outra coisa, `FAILED` ou `no file was verified`, não é
+um resultado bom.
+
 No Windows, compare a saída deste comando com a linha do `SHA256SUMS.txt` (maiúsculas ou minúsculas não
 fazem diferença):
 
@@ -160,22 +163,23 @@ Isso remove o app e deixa o que ele escreveu:
 | Os arquivos das suas reuniões | A pasta de anotações que você escolheu, `~/notes/meetings/` por padrão, e `~/notes/daily/` | São seus: Markdown simples, legível sem o app |
 | Gravações ainda não apagadas, os modelos de fala, configurações, logins salvos | `~/Library/Application Support/Anotacai/` | Apague a pasta para remover tudo |
 
-Duas coisas ficam fora dessas pastas:
+Três coisas ficam fora dessas pastas:
 
 - As permissões que você deu continuam listadas nos Ajustes do Sistema até você removê-las por lá, ou pelo
   Terminal: `tccutil reset All app.anotacai.desktop`.
 - Se você conectou o Claude aos arquivos das suas reuniões, essa conexão fica nas configurações do próprio
   Claude e passa a apontar para um app que não existe mais. Remova por lá: `claude mcp remove anotacai` no
-  Claude Code, ou a entrada `anotacai` em `claude_desktop_config.json` no Claude Desktop.
-
-A chave que protegia os seus logins salvos continua nas chaves do sistema (login). Sem a pasta acima, ela
-não abre nada.
+  Claude Code, ou a entrada `anotacai` em
+  `~/Library/Application Support/Claude/claude_desktop_config.json` no Claude Desktop.
+- A chave que protegia os seus logins salvos continua nas chaves do sistema (login). Sem a pasta acima, ela
+  não abre nada.
 
 **Windows**
 
 Configurações, Aplicativos, Aplicativos instalados, Anotacai, Desinstalar. O que ele escreveu fica em
 `%APPDATA%\Anotacai\` (dados do app) e em `%USERPROFILE%\Anotacai\` (os arquivos das suas reuniões) até você
-apagar essas pastas.
+apagar essas pastas. Uma conexão com o Claude se remove como no Mac; o Claude Desktop guarda o arquivo dele
+em `%APPDATA%\Claude\`.
 
 ## Quando algo dá errado
 

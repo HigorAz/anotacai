@@ -105,6 +105,8 @@ holds the download and that file:
 shasum -a 256 --ignore-missing -c SHA256SUMS.txt
 ```
 
+It answers `Anotacai-mac-arm64.dmg: OK`. Anything else, `FAILED` or `no file was verified`, is not a pass.
+
 On Windows, compare the output of this with the line in `SHA256SUMS.txt` (capital or small letters make no
 difference):
 
@@ -154,21 +156,21 @@ That removes the app and leaves what it wrote:
 | Your meeting files | The notes folder you chose, `~/notes/meetings/` by default, and `~/notes/daily/` | They are yours: plain Markdown, readable without the app |
 | Recordings not yet deleted, the speech models, settings, saved sign-ins | `~/Library/Application Support/Anotacai/` | Delete the folder to remove all of it |
 
-Two things outside those folders:
+Three things outside those folders:
 
 - The permissions you granted stay listed in System Settings until you remove them there, or in Terminal:
   `tccutil reset All app.anotacai.desktop`.
 - If you connected Claude to your meeting files, that connection lives in Claude's own settings and now
   points at an app that is gone. Remove it there: `claude mcp remove anotacai` for Claude Code, or the
-  `anotacai` entry in `claude_desktop_config.json` for Claude Desktop.
-
-The key that locked your saved sign-ins stays in the login keychain. Without the folder above it opens
-nothing.
+  `anotacai` entry in `~/Library/Application Support/Claude/claude_desktop_config.json` for Claude Desktop.
+- The key that locked your saved sign-ins stays in the login keychain. Without the folder above it opens
+  nothing.
 
 **Windows**
 
 Settings, Apps, Installed apps, Anotacai, Uninstall. What it wrote stays in `%APPDATA%\Anotacai\` (app data)
-and in `%USERPROFILE%\Anotacai\` (your meeting files) until you delete those folders.
+and in `%USERPROFILE%\Anotacai\` (your meeting files) until you delete those folders. A connection to
+Claude is removed as on a Mac; Claude Desktop keeps its file in `%APPDATA%\Claude\`.
 
 ## When something goes wrong
 

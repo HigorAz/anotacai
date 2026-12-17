@@ -82,8 +82,9 @@ needs one more permission, Accessibility, which Settings, Dictation walks you th
 ## 7. Summaries, if you want them
 
 Summaries are off until you turn them on, because they send text out: the transcript and your notes of a
-meeting go to Claude, and only for the meetings you allow. That, and the Claude connection below, are the
-only ways your text leaves the computer, and both are off until you turn them on.
+meeting go to Claude, and only for the meetings you allow. That, a brief before a meeting that a rule of
+yours allows, and the Claude connection below are the only ways your text leaves the computer, and all three
+are off until you turn them on.
 
 Settings, Claude: choose how Claude is reached (Claude Code on this computer, or a Claude API key) and turn on
 Summaries by Claude. After each meeting the menu bar window then asks Yes or Not this one.

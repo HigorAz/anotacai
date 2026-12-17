@@ -89,9 +89,9 @@ Mac isso pede mais uma permissão, Acessibilidade, e Settings, Dictation mostra 
 ## 7. Resumos, se você quiser
 
 Os resumos ficam desligados até você ligar, porque mandam texto para fora: a transcrição e as suas
-anotações de uma reunião vão para o Claude, e só das reuniões que você permitir. Isso, e a conexão com o
-Claude descrita abaixo, são os únicos caminhos pelos quais o seu texto sai do computador, e os dois ficam
-desligados até você ligar.
+anotações de uma reunião vão para o Claude, e só das reuniões que você permitir. Isso, um resumo prévio (brief) de
+uma reunião que uma regra sua permita, e a conexão com o Claude descrita abaixo são os únicos caminhos pelos
+quais o seu texto sai do computador, e os três ficam desligados até você ligar.
 
 Settings, Claude: escolha como o Claude é acessado (o Claude Code neste computador, ou uma chave da API do
 Claude) e ligue Summaries by Claude. Depois de cada reunião, a janela da barra de menus pergunta Yes ou Not
