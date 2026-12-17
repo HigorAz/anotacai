@@ -28,21 +28,37 @@ const read = (path: string) => readFileSync(path, 'utf8');
  */
 const HOSTS = new Set(['localhost', 'zoom.us', 'example.com', 'github.com']);
 
-test('a download link names a file the release workflow gives out', () => {
+test('a page that offers the downloads links to both files of the release workflow, each under its own name', () => {
   const workflow = read('.github/workflows/release.yml');
-  const given = [...workflow.matchAll(/release\/(Anotacai-[\w.-]+)/g)].map((m) => m[1]);
-  let links = 0;
-  for (const doc of DOCS)
-    for (const m of read(doc).matchAll(/releases\/latest\/download\/([\w.-]+)/g)) {
-      links += 1;
-      expect(given, `${doc}: ${m[1]}`).toContain(m[1]);
+  const given = [...new Set([...workflow.matchAll(/release\/(Anotacai-[\w.-]+)/g)].map((m) => m[1] ?? ''))];
+  expect(given.sort()).toEqual(['Anotacai-Setup-win-x64.exe', 'Anotacai-mac-arm64.dmg']);
+  // The address is the repository's own, as package.json has it, and no other shape of link gives a file.
+  const home = (JSON.parse(read('package.json')) as { repository: { url: string } }).repository.url
+    .replace(/^git\+/, '')
+    .replace(/\.git$/, '');
+  for (const doc of DOCS) {
+    const text = read(doc);
+    const links = [...text.matchAll(/\[([^\]]*)\]\(([^)\s]*\/releases\/[^)\s]*download[^)\s]*)\)/g)];
+    expect(text.match(/releases\/(?:latest\/)?download\/[\w.-]/g)?.length ?? 0, doc).toBe(links.length);
+    for (const [, label = '', address = ''] of links) {
+      const name = address.slice(`${home}/releases/latest/download/`.length);
+      expect(address, `${doc}: ${label}`).toBe(`${home}/releases/latest/download/${name}`);
+      expect(given, `${doc}: ${name}`).toContain(name);
+      // What the words promise is what the link gives.
+      const mac = /mac|\.dmg/i.test(label);
+      const win = /windows|\.exe/i.test(label);
+      expect(mac !== win, `${doc}: "${label}" names one system`).toBe(true);
+      expect(name.endsWith(mac ? '.dmg' : '.exe'), `${doc}: "${label}" -> ${name}`).toBe(true);
     }
-  // The README and both install guides offer the two files.
-  expect(links).toBeGreaterThanOrEqual(6);
+    const offered = [...new Set(links.map((m) => (m[2] ?? '').split('/').pop()))].sort();
+    if (['README.md', 'docs/install.md', 'docs/pt-BR/instalar.md'].includes(doc))
+      expect(offered, doc).toEqual(given);
+  }
 });
 
 test('the guides in Portuguese are reached from the ones in English, and lead back', () => {
-  expect(read('README.md')).toContain('docs/pt-BR/instalar.md');
+  expect(read('README.md')).toContain('(docs/pt-BR/instalar.md)');
+  expect(read('README.md')).toContain('(docs/pt-BR/primeiros-passos.md)');
   expect(read('docs/install.md')).toContain('(pt-BR/instalar.md)');
   expect(read('docs/getting-started.md')).toContain('(pt-BR/primeiros-passos.md)');
   expect(read('docs/pt-BR/instalar.md')).toContain('(../install.md)');
