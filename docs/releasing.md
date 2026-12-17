@@ -14,6 +14,7 @@ A release is a version tag on `main` and three files on the repository's Release
 | `SHA256SUMS.txt` | The checksums of both |
 
 The names never change, so a page can link to `releases/latest/download/<file>` and always give the newest.
+What a person does with the files is in [install.md](install.md).
 
 Both files are built by [.github/workflows/release.yml](../.github/workflows/release.yml) on GitHub's own
 machines, from the tagged commit and nothing else. Nobody's computer is part of it. GitHub keeps a signed
@@ -103,7 +104,8 @@ asks everyone for their permissions once more. Say so in the changelog of that v
 
 ## Checking a download
 
-In the folder the files were downloaded to:
+The same steps are in [install.md](install.md) for anyone who downloads. In the folder the files were
+downloaded to:
 
 ```sh
 shasum -a 256 -c SHA256SUMS.txt

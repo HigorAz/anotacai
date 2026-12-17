@@ -5,9 +5,14 @@ minute before, joins it with one click, records the meetings you choose with no 
 transcribes them on the computer. Each meeting ends as a plain Markdown file that you, and Claude if you
 want, can read.
 
-**Status: version 0.1, early.** It is used every day by the person who wrote it, on macOS. Windows builds and
-runs but has seen far less use. There is no download yet: you build it from the sources, which takes a few
-minutes.
+**[Download for Mac](https://github.com/HigorAz/anotacai/releases/latest/download/Anotacai-mac-arm64.dmg)** (Apple silicon, macOS 14.2 or newer) ·
+**[Download for Windows](https://github.com/HigorAz/anotacai/releases/latest/download/Anotacai-Setup-win-x64.exe)** (Windows 11, experimental) ·
+[how to install](docs/install.md) · [first ten minutes](docs/getting-started.md)
+
+Em português: [como instalar](docs/pt-BR/instalar.md) e [primeiros passos](docs/pt-BR/primeiros-passos.md).
+
+**Status: version 0.2, early.** It is used every day by the person who wrote it, on macOS. Windows has seen
+far less use. It is free, with no account, and the downloads are built from this source by GitHub.
 
 The name is a Brazilian pun: "anota essa aí" ("note that one down") and açaí, which also gives the app its
 colours and its icon. And yes, it is a joke on Granola.
@@ -54,7 +59,30 @@ The full account, with where every file is kept, is in [SECURITY.md](SECURITY.md
 record. The app helps with a notice you can paste into the call's chat (Copy a recording notice) and shows a
 red mark the whole time it records.
 
-## Try it
+## Install it
+
+**On a Mac** (Apple silicon, macOS 14.2 or newer):
+
+1. Download [Anotacai-mac-arm64.dmg](https://github.com/HigorAz/anotacai/releases/latest/download/Anotacai-mac-arm64.dmg), open it, and drag Anotaçaí onto
+   Applications.
+2. Open Anotaçaí. macOS stops it the first time, because the app carries no certificate bought from Apple.
+3. Open System Settings, Privacy & Security, scroll to Security and press **Open Anyway**. That is asked once.
+
+**On Windows 11** (experimental): download [Anotacai-Setup-win-x64.exe](https://github.com/HigorAz/anotacai/releases/latest/download/Anotacai-Setup-win-x64.exe) and
+run it. Windows warns for the same reason: press **More info**, then **Run anyway**.
+
+Anotaçaí then lives in the menu bar (the tray on Windows) and opens a setup window. At that first start it
+asks where your notes go, for the calendar and the microphone, and downloads the speech model (about 490 MB,
+670 MB on disk) and three small ones (a speech detector and two that tell voices apart, about 40 MB), each
+checked against its checksum.
+
+- [docs/install.md](docs/install.md): every step, what each warning means, checking a download, updating and
+  removing the app.
+- [docs/getting-started.md](docs/getting-started.md): from the setup window to your first meeting file.
+
+It does not update itself. To hear of a new version, watch the repository's releases.
+
+## Build it yourself
 
 You need Node 24 or newer and, on macOS (14.2 or newer), the Xcode command line tools.
 
@@ -70,10 +98,6 @@ That is a build for a quick look: macOS asks for the microphone, system audio an
 each such build. To install it properly, with permissions that stay, and for Windows, see
 [docs/building.md](docs/building.md).
 
-At the first start a setup window asks where your notes go, for the calendar and the microphone, and
-downloads the speech model (about 490 MB, 670 MB on disk) and three small ones (a speech detector and two
-that tell voices apart, about 40 MB), each checked against its checksum.
-
 ## Good to know
 
 - Summaries need Claude: either Claude Code on the computer or an API key. There is no local summary model.
@@ -81,12 +105,18 @@ that tell voices apart, about 40 MB), each checked against its checksum.
 - The interface is in English. Transcripts are in the language spoken.
 - Signing in to Google needs a registration of your own for now ([docs/guide.md](docs/guide.md), Calendars);
   the Mac's calendar, Microsoft 365 and calendar links need none.
+- There is no download for Intel Macs.
 - Names from a call's window are read for Microsoft Teams on macOS only.
 
 ## Documentation
 
+- [docs/install.md](docs/install.md): download, install, update and remove
+  ([em português](docs/pt-BR/instalar.md)).
+- [docs/getting-started.md](docs/getting-started.md): your first ten minutes
+  ([em português](docs/pt-BR/primeiros-passos.md)).
 - [docs/guide.md](docs/guide.md): everything the app does, in the order you meet it.
-- [docs/building.md](docs/building.md): build, sign and install, on macOS and Windows.
+- [docs/building.md](docs/building.md): build, sign and install from the sources, on macOS and Windows.
+- [docs/releasing.md](docs/releasing.md): how the downloads are made.
 - [docs/architecture.md](docs/architecture.md): how it is made, and where data goes.
 - [SECURITY.md](SECURITY.md): what is kept where, what leaves the computer, and how to report a problem.
 - [CHANGELOG.md](CHANGELOG.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

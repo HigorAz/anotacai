@@ -1,6 +1,7 @@
 # Using Anotaçaí
 
-Everything the app does, in the order you meet it. To build and install it, see [building.md](building.md);
+Everything the app does, in the order you meet it. To install a download, see [install.md](install.md), and
+[getting-started.md](getting-started.md) for the short way in. To build and install it, see [building.md](building.md);
 for how it is made, [architecture.md](architecture.md); for what is kept where and what leaves the computer,
 [SECURITY.md](../SECURITY.md).
 
@@ -22,7 +23,9 @@ A setup window opens the first time (and from the menu, Set up Anotaçaí..., un
 ## Permissions
 
 macOS asks with these texts, once. With a stable certificate ([building.md](building.md)) they hold for every
-later install: that was measured for the microphone and system audio.
+later install: that was measured for the microphone and system audio. A download is signed with one
+certificate for every version for the same reason, so an update keeps them ([install.md](install.md),
+Updating).
 
 | Permission | When | Text |
 |---|---|---|
@@ -558,8 +561,8 @@ at the next start. Where the system has no encryption, nothing new is remembered
 
 ## Windows
 
-Windows is experimental: it builds and runs from the sources ([building.md](building.md)), and it has been used
-far less than the Mac app. Dictation works there too (see Dictation, On Windows). Its defaults: notes in
+Windows is experimental: there is an installer ([install.md](install.md)), it also builds from the sources
+([building.md](building.md)), and it has been used far less than the Mac app. Dictation works there too (see Dictation, On Windows). Its defaults: notes in
 `%USERPROFILE%\Anotacai\meetings\` and `%USERPROFILE%\Anotacai\daily\`, the tray instead of the menu bar, and
 the calendar by signing in to Google or Microsoft (see Calendars). Delete this recording is not offered there
 yet, and names from the window of a Teams call are read on macOS only.
