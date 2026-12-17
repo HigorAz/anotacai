@@ -64,12 +64,15 @@ and logs nothing. Other programs on the computer that watch for scripts which re
 - The files people download are made by `.github/workflows/release.yml`, the only other workflow
   ([docs/releasing.md](docs/releasing.md)). It runs for a version tag or when the owner starts it by hand, and
   never for a pull request, so no fork can start it or change what it runs. Its jobs run on GitHub's machines
-  too. One job, the macOS build, reads two secrets: the self-signed certificate kept for downloads and its
-  password. They live in the environment `release`, which must ask the owner before each run and take the
-  branch `main` and the tags `v*` only. One other job has a token that can write, and uses it to create a
-  draft release and a record of where the files were built; the owner publishes the draft by hand.
+  too. One job reads two secrets: the self-signed certificate kept for downloads and its password. That job
+  installs nothing from npm and builds nothing: it signs the app another job built, with a script that reads
+  Node's own modules only, from a keychain the key cannot be copied out of. The secrets live in the
+  environment `release`, which must ask the owner before each run and take the branch `main` and the tags
+  `v*` only. One other job has a token that can write, for a pushed tag only, and uses it to create a draft
+  release and a record of where the files were built; the owner publishes the draft by hand.
 - That certificate proves nothing about who made a file: macOS does not trust it. It is there so that the
   permissions a person grants hold from one version to the next. What says where a download was built is
-  GitHub's record for it (`gh attestation verify`), and the checksums beside the files.
+  GitHub's record for it (`gh attestation verify`, [docs/releasing.md](docs/releasing.md), Checking a
+  download). The checksums beside the files say only that a file is the one the release lists.
 - The actions the workflows use are GitHub's own, named by commit, and the secret scanner that is downloaded
   is checked against the digest its release publishes.

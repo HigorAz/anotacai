@@ -39,11 +39,19 @@ the entitlements in [scripts/install-entitlements.plist](../scripts/install-enti
 [scripts/release-mac.ts](../scripts/release-mac.ts) then makes the disk image and checks the app again inside
 it.
 
+The workflow keeps the certificate away from everything that was downloaded to build the app. One job
+(`build-mac`) installs the dependencies and builds the app, signed ad hoc, and has no secret. A second job
+(`sign-mac`) has the certificate and installs nothing from npm: it takes the app the first job built, checks
+that it carries the commit of the run, and signs it with a script that reads Node's own modules and three
+files of this repository. The key goes into a keychain made for that run, from which it cannot be copied out.
+
 ## Setting it up, once
 
 1. **The environment.** In the repository's settings, Environments, make one named `release`. Add yourself as
    a required reviewer, and under deployment branches and tags allow the branch `main` and the tags `v*`
-   only. The workflow's macOS build waits there for your approval, and only that job can read the secrets.
+   only. The job that signs waits there for your approval, and only that job can read the secrets. Make the
+   environment before the first run: a workflow that names an environment which is not there gets one made
+   for it, with no rules at all.
 2. **The certificate.** On a Mac, in a checkout:
 
    ```sh
@@ -51,7 +59,8 @@ it.
    ```
 
    It writes the key, the certificate and a password to `~/.config/anotacai/release-cert/`, readable by you
-   only, and sends nothing anywhere. It refuses to run a second time.
+   only, and sends nothing anywhere. It refuses to run a second time. The key in that folder is not locked
+   by a password: whoever can read the folder can sign as the project.
 3. **The two secrets.** It then prints these two commands. Neither shows a value:
 
    ```sh
@@ -69,7 +78,9 @@ asks everyone for their permissions once more. Say so in the changelog of that v
 ## Cutting a release
 
 1. **A rehearsal, when the build changed.** On the Actions page, run `release` by hand on `main`, and approve
-   it. It builds both files and keeps them with the run for a week. It creates no release.
+   it. It builds both files and keeps them with the run for a week. A run by hand never creates a release, and
+   so it does not try the last job (the checksums, GitHub's record and the draft): that one runs for a pushed
+   tag only.
 2. **The version.** In one pull request: the new version in `package.json` (and `package-lock.json`, with
    `npm version <version> --no-git-tag-version`), and its part in [CHANGELOG.md](../CHANGELOG.md) under a
    heading `## <version> (<date>)`. The workflow refuses a version the changelog says nothing about.
@@ -83,7 +94,8 @@ asks everyone for their permissions once more. Say so in the changelog of that v
 
    The workflow refuses a tag that is not exactly `v` plus the version in `package.json`, or whose commit is
    not on `main`.
-4. **The approval.** The macOS build waits for you on the run's page. Approve it.
+4. **The approval.** The job that signs waits for you on the run's page. Before you approve, read which
+   commit the run is for: it is the commit the certificate will sign. Then approve it.
 5. **The draft.** The run ends with a draft release that only you can see, with the three files and this
    version's part of the changelog. Before you publish it, download the files and check them (below). Then
    open the disk image on a Mac the way a stranger would.
@@ -95,13 +107,16 @@ In the folder the files were downloaded to:
 
 ```sh
 shasum -a 256 -c SHA256SUMS.txt
-gh attestation verify Anotacai-mac-arm64.dmg --repo <owner>/<repository>
-gh attestation verify Anotacai-Setup-win-x64.exe --repo <owner>/<repository>
+gh attestation verify Anotacai-mac-arm64.dmg --repo <owner>/<repository> \
+  --signer-workflow <owner>/<repository>/.github/workflows/release.yml
+gh attestation verify Anotacai-Setup-win-x64.exe --repo <owner>/<repository> \
+  --signer-workflow <owner>/<repository>/.github/workflows/release.yml
 ```
 
-The first says the files are the ones the release lists. The other two ask GitHub whether each file was built
-by this repository's release workflow, and from which commit. For the app inside the disk image, once it is
-open:
+The first says the files are the ones the release lists, and no more than that. The other two ask GitHub
+whether each file was built by this repository's release workflow, and from which commit and tag; without
+`--signer-workflow` the answer would be yes for a file made by any workflow of the repository. For the app
+inside the disk image, once it is open:
 
 ```sh
 codesign --verify --deep --strict /Volumes/Anotaçaí/Anotacai.app
@@ -120,11 +135,18 @@ version.
 ## What holds this in place
 
 - [tests/unit/scripts/release-workflow.test.ts](../tests/unit/scripts/release-workflow.test.ts): the workflow
-  runs for a version tag or by hand and never for a pull request; only GitHub's machines and GitHub's own
-  actions, named by commit; the certificate is seen by the macOS build only; the token can write in one job
-  only, which creates a draft and nothing else.
+  runs for a version tag or by hand and never for a pull request; only GitHub's machines and five of
+  GitHub's own actions, named by commit; the certificate is seen by one job, which installs and builds
+  nothing; the token can write in one job only, for a pushed tag, and that job creates a draft and nothing
+  else. It holds the jobs by what they are, key by key and script by script, so changing the workflow means
+  changing that test on purpose.
 - [tests/unit/scripts/release-mac.test.ts](../tests/unit/scripts/release-mac.test.ts): no image without the
-  release certificate, never ad hoc, never from uncommitted changes, and the app is checked inside the image.
+  release certificate, never ad hoc, never from uncommitted changes or from another commit than the
+  checkout, and the app is checked inside the image.
 - [tests/unit/scripts/release-check.test.ts](../tests/unit/scripts/release-check.test.ts): the tag is the
-  version, on `main`.
+  version, on `main`, and the changelog has its part.
+
+What no test holds: who may push a tag. Today that is the owner alone. If someone else ever gets write
+access, add a ruleset for the tags `v*` first, since a tag on a commit that is not on `main` runs that
+commit's own copy of the workflow.
 - [SECURITY.md](../SECURITY.md), Building and CI: what the repository's settings must add.
