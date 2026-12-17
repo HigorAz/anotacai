@@ -8,6 +8,10 @@ import { expect, test } from 'vitest';
 const MANUAL_CHECKS = 'docs/manual-checks.md';
 const PAGES = [
   'README.md',
+  'docs/install.md',
+  'docs/getting-started.md',
+  'docs/pt-BR/instalar.md',
+  'docs/pt-BR/primeiros-passos.md',
   'docs/guide.md',
   'docs/building.md',
   'docs/architecture.md',
@@ -23,6 +27,27 @@ const read = (path: string) => readFileSync(path, 'utf8');
  * conduct it follows, and nothing of a person or a company.
  */
 const HOSTS = new Set(['localhost', 'zoom.us', 'example.com', 'github.com']);
+
+test('a download link names a file the release workflow gives out', () => {
+  const workflow = read('.github/workflows/release.yml');
+  const given = [...workflow.matchAll(/release\/(Anotacai-[\w.-]+)/g)].map((m) => m[1]);
+  let links = 0;
+  for (const doc of DOCS)
+    for (const m of read(doc).matchAll(/releases\/latest\/download\/([\w.-]+)/g)) {
+      links += 1;
+      expect(given, `${doc}: ${m[1]}`).toContain(m[1]);
+    }
+  // The README and both install guides offer the two files.
+  expect(links).toBeGreaterThanOrEqual(6);
+});
+
+test('the guides in Portuguese are reached from the ones in English, and lead back', () => {
+  expect(read('README.md')).toContain('docs/pt-BR/instalar.md');
+  expect(read('docs/install.md')).toContain('(pt-BR/instalar.md)');
+  expect(read('docs/getting-started.md')).toContain('(pt-BR/primeiros-passos.md)');
+  expect(read('docs/pt-BR/instalar.md')).toContain('(../install.md)');
+  expect(read('docs/pt-BR/primeiros-passos.md')).toContain('(../getting-started.md)');
+});
 
 test('every page a reader starts from is there', () => {
   for (const page of PAGES) expect(existsSync(page), page).toBe(true);
