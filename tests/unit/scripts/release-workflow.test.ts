@@ -173,11 +173,33 @@ test('the job that holds the certificate installs nothing and builds nothing: it
     name: 'mac-app',
     path: 'dist',
   });
-  expect(steps.find((s) => s.uses?.startsWith('actions/upload-artifact@'))?.with).toMatchObject({
-    name: 'mac',
-    path: `dist/${DMG_NAME}`,
+});
+
+test('a step runs in the shell and the folder of the runner, but for the two named here', () => {
+  // A shell can be any command, and a folder can be the app that was downloaded: either would put other
+  // code where the certificate or the token is.
+  const set = (key: 'shell' | 'working-directory') =>
+    jobs.flatMap(([name, body]) => body.steps.flatMap((s) => (s[key] === undefined ? [] : [[name, s[key]]])));
+  expect(set('shell')).toEqual([['build-win', 'bash']]);
+  expect(set('working-directory')).toEqual([['publish', 'release']]);
+});
+
+test('a job hands on one file, by name, and a run without it fails', () => {
+  const handed = jobs.flatMap(([name, body]) =>
+    body.steps.flatMap((s) => (s.uses?.startsWith('actions/upload-artifact@') ? [[name, s.with]] : [])),
+  );
+  // Seven days each: the job that signs waits for the owner, who may come the next day.
+  const one = (name: string, path: string) => ({
+    name,
+    path,
     'if-no-files-found': 'error',
+    'retention-days': 7,
   });
+  expect(handed).toEqual([
+    ['build-mac', one('mac-app', 'dist/Anotacai.app.tar')],
+    ['sign-mac', one('mac', `dist/${DMG_NAME}`)],
+    ['build-win', one('win', `dist/${WIN_NAME}`)],
+  ]);
 });
 
 test('the builds run the usual commands, with no certificate and no cache shared with other runs', () => {
@@ -186,13 +208,27 @@ test('the builds run the usual commands, with no certificate and no cache shared
     'npm run dist:mac',
     'tar -C dist/mac-arm64 -cf dist/Anotacai.app.tar Anotacai.app',
   ]);
-  expect(runs('build-win').slice(0, 2)).toEqual(['npm ci', 'npm run dist:win']);
-  // One installer, or the job fails: a list of tests joined by && would not stop the script.
-  expect(runs('build-win')[2]).toContain(`if [ "\${#built[@]}" -ne 1 ] || [ ! -f "\${built[0]}" ]; then`);
-  expect(runs('build-win')[2]).toContain(`cp "\${built[0]}" dist/${WIN_NAME}`);
-  for (const [name, body] of jobs)
-    for (const step of body.steps.filter((s) => s.uses?.startsWith('actions/setup-node@')))
-      expect(step.with, name).toEqual({ 'node-version': 26 });
+  // One installer, or the job fails: a list of tests joined by && would not stop the script. The whole
+  // script is here, so nothing else can put a file under the name people download.
+  expect(runs('build-win')).toEqual([
+    'npm ci',
+    'npm run dist:win',
+    [
+      'set -euo pipefail',
+      'built=(dist/Anotacai-Setup-[0-9]*.exe)',
+      `if [ "\${#built[@]}" -ne 1 ] || [ ! -f "\${built[0]}" ]; then`,
+      `  echo "expected one installer in dist, found: \${built[*]}" >&2`,
+      '  exit 1',
+      'fi',
+      `cp "\${built[0]}" dist/${WIN_NAME}`,
+    ].join('\n'),
+  ]);
+  // No cache, asked for or switched on by setup-node itself from what package.json says.
+  for (const [name, body] of jobs) {
+    const nodes = body.steps.filter((s) => s.uses?.startsWith('actions/setup-node@'));
+    expect(nodes, name).toHaveLength(1);
+    expect(nodes[0]?.with, name).toEqual({ 'node-version': 26, 'package-manager-cache': false });
+  }
 });
 
 test('the draft holds the two files and their checksums, and nothing else the run made', () => {
@@ -284,4 +320,6 @@ test('the keychain script calls the system’s own tools by their full path, and
   // The key can sign while the run lasts and cannot be copied out of the keychain.
   expect(code).toMatch(/\/usr\/bin\/security import [^\n]* -x /);
   expect(code).not.toMatch(/set -[a-z]*x|\becho [^\n]*\$(?:RELEASE_CERT|password)/);
+  // And it sends nothing anywhere.
+  expect(code).not.toMatch(/curl|wget|\bnc\b|https?:|\/dev\/tcp/);
 });

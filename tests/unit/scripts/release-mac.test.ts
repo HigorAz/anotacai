@@ -1,4 +1,5 @@
 import {
+  chmodSync,
   cpSync,
   existsSync,
   lstatSync,
@@ -145,8 +146,11 @@ function makeWorld(over: Partial<Pick<ReleaseDeps, 'env' | 'platform' | 'arch'>>
     if (verb === 'detach') {
       if (state.detachFails > 0) {
         state.detachFails -= 1;
+        // As on a Mac: what is still open there cannot be removed.
+        if (mounted !== undefined) chmodSync(mounted, 0o555);
         return failed('hdiutil: couldn\'t unmount "disk4" - Resource busy');
       }
+      if (mounted !== undefined) chmodSync(mounted, 0o755);
       mounted = undefined;
       return ok();
     }
@@ -380,9 +384,30 @@ test('an image that is busy is let go by force at the second try, and the releas
 test('an image that cannot be let go at all is not given out', () => {
   const world = makeWorld();
   world.state.detachFails = 2;
-  expect(release(world.deps)).toBe(1);
-  expect(output(world)).toMatch(/let go|detach/i);
-  expect(existsSync(world.dmg)).toBe(false);
+  const mount = join(dirname(world.dmg), 'dmg-mount');
+  try {
+    expect(release(world.deps)).toBe(1);
+    // The sentence about the image, not the file error of the folder that could not be cleared after it.
+    expect(output(world)).toMatch(/could not be let go/);
+    expect(output(world)).not.toMatch(/EACCES|EPERM|ENOTEMPTY|EBUSY/);
+    expect(existsSync(world.dmg)).toBe(false);
+  } finally {
+    chmodSync(mount, 0o755);
+  }
+});
+
+test('an image left open by an earlier run stops the next one with what to do about it', () => {
+  const world = makeWorld();
+  const mount = join(dirname(world.dmg), 'dmg-mount');
+  mkdirSync(join(mount, 'Anotacai.app'), { recursive: true });
+  chmodSync(mount, 0o555);
+  try {
+    expect(release(world.deps)).toBe(1);
+    expect(output(world)).toContain(`hdiutil detach -force ${mount}`);
+    expect(ran(world, 'codesign')).toEqual([]);
+  } finally {
+    chmodSync(mount, 0o755);
+  }
 });
 
 test.each([

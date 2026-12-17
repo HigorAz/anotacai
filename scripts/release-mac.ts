@@ -71,12 +71,25 @@ function steps(deps: ReleaseDeps): void {
   const dmg = join(dist, DMG_NAME);
   const stage = join(dist, 'dmg-stage');
   const mount = join(dist, 'dmg-mount');
-  const tidy = () => {
-    for (const dir of [stage, mount]) rmSync(dir, { recursive: true, force: true });
+  // The two folders of a run. One that will not go is an image still open there; `tidy` says which.
+  const tidy = (): string | undefined => {
+    let stuck: string | undefined;
+    for (const dir of [stage, mount]) {
+      try {
+        rmSync(dir, { recursive: true, force: true });
+      } catch {
+        stuck = dir;
+      }
+    }
+    return stuck;
   };
   // An image from an earlier run is never what this run gives out.
   rmSync(dmg, { force: true });
-  tidy();
+  const left = tidy();
+  if (left !== undefined)
+    throw new Stop(
+      `${left} could not be cleared. If an image of an earlier run is still open there: hdiutil detach -force ${left}`,
+    );
 
   const app = builtApp(deps.cwd, deps.arch);
   if (!existsSync(app)) throw new Stop(`${app} is not there. Build it first: npm run dist:mac.`);
@@ -117,6 +130,7 @@ function steps(deps: ReleaseDeps): void {
     rmSync(dmg, { force: true });
     throw error;
   } finally {
+    // What cannot be cleared now is said by the next run; the reason this one stopped is not written over.
     tidy();
   }
   deps.say(`Wrote ${dmg}, built from ${commit} and signed by "${name}".`);

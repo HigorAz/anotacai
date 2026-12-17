@@ -22,6 +22,8 @@ fi
 umask 077
 mkdir -p "$dir"
 cd "$dir"
+# By its full path from here on, so what is removed after a failure is this folder wherever the run began.
+dir="$(pwd -P)"
 # Half a certificate is none: if a step fails, the folder goes, so the next run starts clean.
 trap 'cd / && rm -rf "$dir" && echo "It failed, and $dir was removed: nothing was made." >&2' ERR
 

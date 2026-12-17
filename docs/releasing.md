@@ -145,8 +145,8 @@ version.
   checkout, and the app is checked inside the image.
 - [tests/unit/scripts/release-check.test.ts](../tests/unit/scripts/release-check.test.ts): the tag is the
   version, on `main`, and the changelog has its part.
+- [SECURITY.md](../SECURITY.md), Building and CI: what the repository's settings must add.
 
 What no test holds: who may push a tag. Today that is the owner alone. If someone else ever gets write
 access, add a ruleset for the tags `v*` first, since a tag on a commit that is not on `main` runs that
 commit's own copy of the workflow.
-- [SECURITY.md](../SECURITY.md), Building and CI: what the repository's settings must add.
