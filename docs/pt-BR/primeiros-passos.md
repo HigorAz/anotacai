@@ -33,7 +33,7 @@ Ela abre na primeira vez e pede quatro coisas:
 Clique no ícone. A janela que abre mostra as reuniões de hoje, cada uma com **Join** (entrar) e **Rec**
 (gravar), e embaixo **Start recording now** e **Settings**. A própria barra de menus mostra a sua próxima
 reunião e uma contagem regressiva. Um clique com o botão direito no ícone abre o menu: Import audio or
-video, Launch at login, Quit.
+video..., Launch at login, Quit.
 
 ## 3. Grave alguma coisa
 
@@ -88,8 +88,10 @@ Mac isso pede mais uma permissão, Acessibilidade, e Settings, Dictation mostra 
 
 ## 7. Resumos, se você quiser
 
-Os resumos ficam desligados até você ligar, porque são a única coisa que manda texto para fora: a
-transcrição e as suas anotações de uma reunião vão para o Claude, e só das reuniões que você permitir.
+Os resumos ficam desligados até você ligar, porque mandam texto para fora: a transcrição e as suas
+anotações de uma reunião vão para o Claude, e só das reuniões que você permitir. Isso, e a conexão com o
+Claude descrita abaixo, são os únicos caminhos pelos quais o seu texto sai do computador, e os dois ficam
+desligados até você ligar.
 
 Settings, Claude: escolha como o Claude é acessado (o Claude Code neste computador, ou uma chave da API do
 Claude) e ligue Summaries by Claude. Depois de cada reunião, a janela da barra de menus pergunta Yes ou Not

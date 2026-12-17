@@ -24,8 +24,8 @@ A setup window opens the first time (and from the menu, Set up Anotaçaí..., un
 
 macOS asks with these texts, once. With a stable certificate ([building.md](building.md)) they hold for every
 later install: that was measured for the microphone and system audio. A download is signed with one
-certificate for every version for the same reason, so an update keeps them ([install.md](install.md),
-Updating).
+certificate for every version for the same reason, so that an update keeps them ([install.md](install.md),
+Updating); for downloads that is first seen at the second release.
 
 | Permission | When | Text |
 |---|---|---|

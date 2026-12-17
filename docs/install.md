@@ -102,16 +102,19 @@ Every release has a file `SHA256SUMS.txt` with the checksum of both downloads. O
 holds the download and that file:
 
 ```sh
-shasum -a 256 -c SHA256SUMS.txt
+shasum -a 256 --ignore-missing -c SHA256SUMS.txt
 ```
 
-On Windows, compare the output of this with the line in `SHA256SUMS.txt`:
+On Windows, compare the output of this with the line in `SHA256SUMS.txt` (capital or small letters make no
+difference):
 
 ```powershell
 Get-FileHash Anotacai-Setup-win-x64.exe -Algorithm SHA256
 ```
 
-GitHub also keeps a signed record of where each file was built. With GitHub's command line tool:
+A checksum that matches says the file arrived whole and is the one the release lists. It does not say where
+the file was built. For that, GitHub keeps a signed record. With GitHub's command line tool (`gh`, installed
+and signed in):
 
 ```sh
 gh attestation verify Anotacai-mac-arm64.dmg --repo <owner>/<repository> \
@@ -129,7 +132,8 @@ because there is none. To hear of one, watch the repository on GitHub (Watch, Cu
 - **Mac:** quit Anotaçaí (right-click the menu bar icon, Quit), download the new disk image, and drag
   Anotaçaí onto Applications again. Choose Replace. macOS asks you to allow the new copy once more (Open
   Anyway), as it does for every download. Your permissions for the microphone, system audio and the calendar
-  stay, because every version is signed with the same certificate.
+  should stay: every version is signed with the same certificate, which is what macOS goes by. If it asks
+  again, allow it again.
 - **Windows:** run the new installer. It replaces the old version.
 
 Your settings, sign-ins, models and meeting files are not in the app, so an update leaves them alone.
@@ -150,8 +154,16 @@ That removes the app and leaves what it wrote:
 | Your meeting files | The notes folder you chose, `~/notes/meetings/` by default, and `~/notes/daily/` | They are yours: plain Markdown, readable without the app |
 | Recordings not yet deleted, the speech models, settings, saved sign-ins | `~/Library/Application Support/Anotacai/` | Delete the folder to remove all of it |
 
-The permissions you granted stay listed in System Settings until you remove them there, or in Terminal:
-`tccutil reset All app.anotacai.desktop`.
+Two things outside those folders:
+
+- The permissions you granted stay listed in System Settings until you remove them there, or in Terminal:
+  `tccutil reset All app.anotacai.desktop`.
+- If you connected Claude to your meeting files, that connection lives in Claude's own settings and now
+  points at an app that is gone. Remove it there: `claude mcp remove anotacai` for Claude Code, or the
+  `anotacai` entry in `claude_desktop_config.json` for Claude Desktop.
+
+The key that locked your saved sign-ins stays in the login keychain. Without the folder above it opens
+nothing.
 
 **Windows**
 

@@ -29,7 +29,7 @@ It opens at the first start and asks four things:
 
 Click the icon. The window that opens shows today's meetings, each with **Join** and **Rec**, and at the
 bottom **Start recording now** and **Settings**. The menu bar itself shows your next meeting and a countdown.
-A right-click on the icon gives the menu: Import audio or video, Launch at login, Quit.
+A right-click on the icon gives the menu: Import audio or video..., Launch at login, Quit.
 
 ## 3. Record something
 
@@ -81,8 +81,9 @@ needs one more permission, Accessibility, which Settings, Dictation walks you th
 
 ## 7. Summaries, if you want them
 
-Summaries are off until you turn them on, because they are the one thing that sends text out: the transcript
-and your notes of a meeting go to Claude, and only for the meetings you allow.
+Summaries are off until you turn them on, because they send text out: the transcript and your notes of a
+meeting go to Claude, and only for the meetings you allow. That, and the Claude connection below, are the
+only ways your text leaves the computer, and both are off until you turn them on.
 
 Settings, Claude: choose how Claude is reached (Claude Code on this computer, or a Claude API key) and turn on
 Summaries by Claude. After each meeting the menu bar window then asks Yes or Not this one.

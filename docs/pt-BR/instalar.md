@@ -108,17 +108,19 @@ Toda versão tem um arquivo `SHA256SUMS.txt` com a soma de verificação dos doi
 onde estão o download e esse arquivo:
 
 ```sh
-shasum -a 256 -c SHA256SUMS.txt
+shasum -a 256 --ignore-missing -c SHA256SUMS.txt
 ```
 
-No Windows, compare a saída deste comando com a linha do `SHA256SUMS.txt`:
+No Windows, compare a saída deste comando com a linha do `SHA256SUMS.txt` (maiúsculas ou minúsculas não
+fazem diferença):
 
 ```powershell
 Get-FileHash Anotacai-Setup-win-x64.exe -Algorithm SHA256
 ```
 
-O GitHub também guarda um registro assinado de onde cada arquivo foi montado. Com a ferramenta de linha de
-comando do GitHub:
+Uma soma que confere diz que o arquivo chegou inteiro e é o que a versão lista. Ela não diz onde o arquivo
+foi montado. Para isso o GitHub guarda um registro assinado. Com a ferramenta de linha de comando do GitHub
+(`gh`, instalada e com login feito):
 
 ```sh
 gh attestation verify Anotacai-mac-arm64.dmg --repo <dono>/<repositório> \
@@ -136,7 +138,8 @@ porque não existe um. Para ficar sabendo, acompanhe o repositório no GitHub (W
 - **Mac:** feche o Anotaçaí (botão direito no ícone da barra de menus, Quit), baixe a nova imagem de disco e
   arraste o Anotaçaí para Aplicativos de novo. Escolha Substituir. O macOS pede para você autorizar a cópia
   nova mais uma vez (Abrir Mesmo Assim), como faz com todo download. As permissões de microfone, áudio do
-  sistema e calendário continuam, porque toda versão é assinada com o mesmo certificado.
+  sistema e calendário devem continuar: toda versão é assinada com o mesmo certificado, que é o que o macOS
+  leva em conta. Se ele pedir de novo, autorize de novo.
 - **Windows:** execute o instalador novo. Ele substitui a versão antiga.
 
 As suas configurações, logins, modelos e arquivos de reunião não ficam dentro do app, então uma atualização
@@ -157,8 +160,16 @@ Isso remove o app e deixa o que ele escreveu:
 | Os arquivos das suas reuniões | A pasta de anotações que você escolheu, `~/notes/meetings/` por padrão, e `~/notes/daily/` | São seus: Markdown simples, legível sem o app |
 | Gravações ainda não apagadas, os modelos de fala, configurações, logins salvos | `~/Library/Application Support/Anotacai/` | Apague a pasta para remover tudo |
 
-As permissões que você deu continuam listadas nos Ajustes do Sistema até você removê-las por lá, ou pelo
-Terminal: `tccutil reset All app.anotacai.desktop`.
+Duas coisas ficam fora dessas pastas:
+
+- As permissões que você deu continuam listadas nos Ajustes do Sistema até você removê-las por lá, ou pelo
+  Terminal: `tccutil reset All app.anotacai.desktop`.
+- Se você conectou o Claude aos arquivos das suas reuniões, essa conexão fica nas configurações do próprio
+  Claude e passa a apontar para um app que não existe mais. Remova por lá: `claude mcp remove anotacai` no
+  Claude Code, ou a entrada `anotacai` em `claude_desktop_config.json` no Claude Desktop.
+
+A chave que protegia os seus logins salvos continua nas chaves do sistema (login). Sem a pasta acima, ela
+não abre nada.
 
 **Windows**
 
