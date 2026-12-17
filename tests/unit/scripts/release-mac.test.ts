@@ -329,7 +329,9 @@ test('the image holds the app and a link to Applications, compressed, under the 
   expect(DMG_NAME).toBe('Anotacai-mac-arm64.dmg');
   expect(existsSync(world.dmg)).toBe(true);
   expect(world.image.holds).toEqual(['Anotacai.app', 'Applications']);
-  expect(world.image.link).toBe('/Applications');
+  // Windows, where the checks run too, reads a link back with its drive in front.
+  expect(world.image.link).toBeDefined();
+  if (process.platform !== 'win32') expect(world.image.link).toBe('/Applications');
   expect(world.image.volume).toBe('Anotaçaí');
   expect(world.image.format).toBe('UDZO');
   expect(output(world)).toContain(world.dmg);
@@ -392,23 +394,27 @@ test('an image that cannot be let go at all is not given out', () => {
     expect(output(world)).not.toMatch(/EACCES|EPERM|ENOTEMPTY|EBUSY/);
     expect(existsSync(world.dmg)).toBe(false);
   } finally {
-    chmodSync(mount, 0o755);
+    if (existsSync(mount)) chmodSync(mount, 0o755);
   }
 });
 
-test('an image left open by an earlier run stops the next one with what to do about it', () => {
-  const world = makeWorld();
-  const mount = join(dirname(world.dmg), 'dmg-mount');
-  mkdirSync(join(mount, 'Anotacai.app'), { recursive: true });
-  chmodSync(mount, 0o555);
-  try {
-    expect(release(world.deps)).toBe(1);
-    expect(output(world)).toContain(`hdiutil detach -force ${mount}`);
-    expect(ran(world, 'codesign')).toEqual([]);
-  } finally {
-    chmodSync(mount, 0o755);
-  }
-});
+// Not on Windows: a folder that cannot be written to can still be removed there, so nothing is left open.
+test.skipIf(process.platform === 'win32')(
+  'an image left open by an earlier run stops the next one with what to do about it',
+  () => {
+    const world = makeWorld();
+    const mount = join(dirname(world.dmg), 'dmg-mount');
+    mkdirSync(join(mount, 'Anotacai.app'), { recursive: true });
+    chmodSync(mount, 0o555);
+    try {
+      expect(release(world.deps)).toBe(1);
+      expect(output(world)).toContain(`hdiutil detach -force ${mount}`);
+      expect(ran(world, 'codesign')).toEqual([]);
+    } finally {
+      chmodSync(mount, 0o755);
+    }
+  },
+);
 
 test.each([
   ['cannot be made', 'create'],
@@ -449,7 +455,7 @@ test('the script reads nothing of what npm installed: the job that holds the cer
     }
   };
   follow('scripts/release-mac.ts');
-  expect([...seen].sort()).toEqual([
+  expect([...seen].map((file) => file.split(sep).join('/')).sort()).toEqual([
     'scripts/install-mac.ts',
     'scripts/is-main.ts',
     'scripts/release-mac.ts',
