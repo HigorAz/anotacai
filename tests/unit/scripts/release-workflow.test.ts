@@ -158,3 +158,16 @@ test('a second run for the same tag waits; it never cancels a release half made'
   const { concurrency } = parse(text) as { concurrency?: { 'cancel-in-progress'?: boolean } };
   expect(concurrency?.['cancel-in-progress']).toBe(false);
 });
+
+test('the certificate the owner makes once has the name the workflow signs with, and is never made twice', () => {
+  const script = readFileSync('scripts/release-cert.sh', 'utf8');
+  const build = (release.jobs['build-mac'] as Job).steps.find((s) => s.run?.includes('npm run release:mac'));
+  const name = ((build?.env ?? {}) as Record<string, string>).ANOTACAI_RELEASE_IDENTITY;
+  expect(name).toBeDefined();
+  expect(script).toContain(`name="${name}"`);
+  // A second certificate would make macOS ask everyone for their permissions again.
+  expect(script).toMatch(/if \[ -e "\$dir" \]; then[\s\S]*?exit 1/);
+  // The system's own openssl, whose .p12 the keychain reads; and nothing is sent anywhere from here.
+  expect(script).not.toMatch(/(?<!\/usr\/bin\/)openssl /);
+  expect(script).not.toMatch(/\bgh \w+ set\b[^\n]*\|\s*sh|curl|https?:/);
+});

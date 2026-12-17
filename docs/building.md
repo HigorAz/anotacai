@@ -103,6 +103,8 @@ warning is the reason no installer is given out, and you should run only one you
   addresses, the owner's handle outside the repository's own address, links to what is left out), and fails
   with file, line and rule for each hit, never the text.
 - `npm run e2e` after `npm run dist:e2e`: the end-to-end tests on a test build of its own.
+- [releasing.md](releasing.md): how the files people download are made (`npm run release:mac`, the release
+  workflow, the certificate kept for downloads).
 - [scripts/ci-local.sh](../scripts/ci-local.sh): the CI run on this Mac (install, check, secret scan, both
   builds, end-to-end), which sets the `local-ci (macOS)` status on the commit.
 - The look is one dark palette, Tigela, as tokens at the top of

@@ -61,5 +61,15 @@ and logs nothing. Other programs on the computer that watch for scripts which re
   and a runner of ours would run whatever that copy says. A public copy of the repository must also be set to
   ask for approval before a workflow runs for any outside contributor (Settings, Actions, General, "Require
   approval for all external contributors"): GitHub's own default asks only for a first contribution.
-- The actions the workflow uses are named by commit, and the secret scanner it downloads is checked against
-  the digest its release publishes.
+- The files people download are made by `.github/workflows/release.yml`, the only other workflow
+  ([docs/releasing.md](docs/releasing.md)). It runs for a version tag or when the owner starts it by hand, and
+  never for a pull request, so no fork can start it or change what it runs. Its jobs run on GitHub's machines
+  too. One job, the macOS build, reads two secrets: the self-signed certificate kept for downloads and its
+  password. They live in the environment `release`, which must ask the owner before each run and take the
+  branch `main` and the tags `v*` only. One other job has a token that can write, and uses it to create a
+  draft release and a record of where the files were built; the owner publishes the draft by hand.
+- That certificate proves nothing about who made a file: macOS does not trust it. It is there so that the
+  permissions a person grants hold from one version to the next. What says where a download was built is
+  GitHub's record for it (`gh attestation verify`), and the checksums beside the files.
+- The actions the workflows use are GitHub's own, named by commit, and the secret scanner that is downloaded
+  is checked against the digest its release publishes.
