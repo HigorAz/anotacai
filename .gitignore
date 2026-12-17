@@ -30,6 +30,8 @@ coverage/
 *.onnx
 *.tar.bz2
 *.p12
+*.p12.base64
+password.txt
 *.pem
 *.key
 *.cer

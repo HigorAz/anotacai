@@ -66,8 +66,10 @@ test('a runner named through a matrix is read too', () => {
   expect(machines(included)).toEqual(['(a matrix with include or exclude)']);
 });
 
-test('ci.yml is the only workflow, so no other file can ask for what this one may not', () => {
-  expect(readdirSync('.github/workflows').sort()).toEqual(['ci.yml']);
+test('there are two workflows and no more: this one, and the one that makes the downloads', () => {
+  // release.yml never runs for a pull request, and tests/unit/scripts/release-workflow.test.ts holds what it
+  // may do. A third file would be held by nothing.
+  expect(readdirSync('.github/workflows').sort()).toEqual(['ci.yml', 'release.yml']);
 });
 
 test('no job widens the token, and no job runs its steps in an image of someone else', () => {

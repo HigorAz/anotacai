@@ -57,7 +57,11 @@ export type InstallDeps = {
   rename?: (from: string, to: string) => void;
 };
 
-class Stop extends Error {}
+/** A refusal the owner reads as one plain sentence. scripts/release-mac.ts stops the same way. */
+export class Stop extends Error {}
+
+/** The part of the Mac a signature needs: the commands, answered by fakes in the tests. */
+export type Runs = Pick<InstallDeps, 'run'>;
 
 const firstLine = (text: string) => text.trim().split(/\r?\n/)[0] ?? '';
 const reason = (error: unknown) => firstLine(error instanceof Error ? error.message : String(error));
@@ -97,7 +101,12 @@ export function identityName(env: NodeJS.ProcessEnv, home: string): string {
       `No signing identity is set. Put its name in ${ENV} or on the first line of ${file}. ` +
         'It is the name of the certificate in the login keychain, never the key.',
     );
-  name = name.trim();
+  return checkedName(name);
+}
+
+/** A certificate name as codesign and a requirement can take it: never empty, never the dash of ad hoc. */
+export function checkedName(given: string): string {
+  const name = given.trim();
   if (name === '' || name === '-')
     throw new Stop('The signing identity must be a certificate name. The install never signs ad hoc.');
   if (/["\\\p{Cc}]/u.test(name) || name.length > 128)
@@ -113,6 +122,16 @@ export function identityHashes(listing: string, name: string): string[] {
     if (m?.[1] && m[2] === name) hashes.add(m[1]);
   }
   return [...hashes];
+}
+
+/** The hash of the one identity with this name in the keychains that are searched, or a Stop. */
+export function identityHash(deps: Runs, name: string): string {
+  const hashes = identityHashes(deps.run('security', ['find-identity', '-p', 'codesigning']).stdout, name);
+  if (hashes.length === 0)
+    throw new Stop(`"${name}" is not in the keychain as a code signing identity. Nothing was built.`);
+  if (hashes.length > 1)
+    throw new Stop(`There are ${hashes.length} identities named "${name}" in the keychain. Keep one.`);
+  return hashes[0] as string;
 }
 
 const MACHO_MAGIC = [0xfeedface, 0xfeedfacf, 0xcefaedfe, 0xcffaedfe, 0xcafebabe, 0xbebafeca];
@@ -165,7 +184,7 @@ export function runsOnItsOwn(path: string): boolean {
 const out = (r: RunResult) => `${r.stdout}\n${r.stderr}`;
 
 /** The designated requirement codesign shows for `path`, or undefined. */
-function designated(deps: InstallDeps, path: string): string | undefined {
+function designated(deps: Runs, path: string): string | undefined {
   const shown = deps.run('codesign', ['--display', '--requirements', '-', path]);
   if (shown.status !== 0) return undefined;
   return /^designated => (.+)$/m.exec(out(shown))?.[1]?.trim();
@@ -173,7 +192,11 @@ function designated(deps: InstallDeps, path: string): string | undefined {
 
 const literally = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-function verify(deps: InstallDeps, app: string, name: string, hash: string): void {
+/**
+ * Whether `app` is signed by this identity all the way down, with the requirement macOS keeps permissions by:
+ * the identifier plus this certificate. A Stop says what is wrong.
+ */
+export function verifySigned(deps: Runs, app: string, name: string, hash: string): void {
   const deep = deps.run('codesign', ['--verify', '--deep', '--strict', '--verbose=2', app]);
   if (deep.status !== 0) throw new Stop(`The signed app does not verify: ${firstLine(deep.stderr)}`);
   const helper = join(app, 'Contents', 'Resources', 'helper', 'anotacai-helper');
@@ -192,6 +215,29 @@ function verify(deps: InstallDeps, app: string, name: string, hash: string): voi
     );
 }
 
+/**
+ * Signs every binary and bundle of `app` with the identity of this hash, inside out, hardened and with the
+ * entitlements where code runs, then checks the result. The install and the download are signed here, the same
+ * way, so what was measured for one holds for the other.
+ */
+export function signApp(deps: Runs, app: string, name: string, hash: string): void {
+  for (const path of signingOrder(app)) {
+    const signed = deps.run('codesign', [
+      '--sign',
+      hash,
+      '--force',
+      '--timestamp=none',
+      '--options',
+      'runtime',
+      '--preserve-metadata=identifier',
+      ...(runsOnItsOwn(path) ? ['--entitlements', ENTITLEMENTS] : []),
+      path,
+    ]);
+    if (signed.status !== 0) throw new Stop(`Signing ${path} failed: ${firstLine(signed.stderr)}`);
+  }
+  verifySigned(deps, app, name, hash);
+}
+
 /** The folder electron-builder writes the app to on this Mac. */
 export function builtApp(cwd: string, arch: string): string {
   const folder = arch === 'arm64' ? 'mac-arm64' : arch === 'x64' ? 'mac' : `mac-${arch}`;
@@ -199,12 +245,12 @@ export function builtApp(cwd: string, arch: string): string {
 }
 
 /** The commit the built app shows, from the AnotacaiCommit key scripts/dist.ts puts in its Info.plist. */
-function commitOf(deps: InstallDeps, app: string): string {
+export function commitOf(deps: Runs, app: string, nothing = 'nothing was installed'): string {
   const plist = join(app, 'Contents', 'Info.plist');
   const read = deps.run('plutil', ['-extract', 'AnotacaiCommit', 'raw', '-o', '-', plist]);
   const text = read.stdout.trim();
   if (read.status !== 0 || !/^(?:[0-9a-f]{40}(?:-dirty)?|uncommitted)$/.test(text))
-    throw new Stop(`The commit could not be read back from ${plist}; nothing was installed.`);
+    throw new Stop(`The commit could not be read back from ${plist}; ${nothing}.`);
   return text;
 }
 
@@ -422,12 +468,7 @@ async function steps(deps: InstallDeps): Promise<void> {
   if (deps.platform !== 'darwin') throw new Stop('install:mac runs on macOS only.');
   restorePrevious(deps);
   const name = identityName(deps.env, deps.home);
-  const hashes = identityHashes(deps.run('security', ['find-identity', '-p', 'codesigning']).stdout, name);
-  if (hashes.length === 0)
-    throw new Stop(`"${name}" is not in the keychain as a code signing identity. Nothing was built.`);
-  if (hashes.length > 1)
-    throw new Stop(`There are ${hashes.length} identities named "${name}" in the keychain. Keep one.`);
-  const hash = hashes[0] as string;
+  const hash = identityHash(deps, name);
 
   deps.say('Building (npm run dist:mac)...');
   const build = deps.run('npm', ['run', 'dist:mac']);
@@ -439,21 +480,7 @@ async function steps(deps: InstallDeps): Promise<void> {
     deps.say(`The build has changes that are not committed: Settings will show ${commit}.`);
 
   deps.say(`Signing with "${name}"...`);
-  for (const path of signingOrder(app)) {
-    const signed = deps.run('codesign', [
-      '--sign',
-      hash,
-      '--force',
-      '--timestamp=none',
-      '--options',
-      'runtime',
-      '--preserve-metadata=identifier',
-      ...(runsOnItsOwn(path) ? ['--entitlements', ENTITLEMENTS] : []),
-      path,
-    ]);
-    if (signed.status !== 0) throw new Stop(`Signing ${path} failed: ${firstLine(signed.stderr)}`);
-  }
-  verify(deps, app, name, hash);
+  signApp(deps, app, name, hash);
 
   const { target } = paths(deps.applications);
   if (existsSync(target)) {

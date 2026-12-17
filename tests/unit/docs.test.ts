@@ -11,6 +11,7 @@ const PAGES = [
   'docs/guide.md',
   'docs/building.md',
   'docs/architecture.md',
+  'docs/releasing.md',
   'CONTRIBUTING.md',
   'SECURITY.md',
 ];
