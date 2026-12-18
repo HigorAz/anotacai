@@ -4,7 +4,7 @@ What changed for someone who uses the app. Newest first.
 
 ## Unreleased
 
-## 0.2.0 (2026-12-17)
+## 0.2.0 (2026-12-18)
 
 The first version with a download. macOS 14.2 or newer on Apple silicon; the Windows installer is
 experimental.
