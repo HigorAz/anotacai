@@ -74,5 +74,8 @@ and logs nothing. Other programs on the computer that watch for scripts which re
   permissions a person grants hold from one version to the next. What says where a download was built is
   GitHub's record for it (`gh attestation verify`, [docs/releasing.md](docs/releasing.md), Checking a
   download). The checksums beside the files say only that a file is the one the release lists.
+- A download warns at the first open, on macOS and on Windows, because neither file carries a certificate
+  that Apple or Microsoft knows. [docs/install.md](docs/install.md) says what each warning means and how to
+  check a file. The app does not update itself and does not look for new versions.
 - The actions the workflows use are GitHub's own, named by commit, and the secret scanner that is downloaded
   is checked against the digest its release publishes.

@@ -4,6 +4,17 @@ What changed for someone who uses the app. Newest first.
 
 ## Unreleased
 
+## 0.2.0 (2026-12-18)
+
+The first version with a download. macOS 14.2 or newer on Apple silicon; the Windows installer is
+experimental.
+
+- A download for macOS (a disk image) and an installer for Windows 11, built from the tagged source on
+  GitHub's machines. Both warn at the first open, because neither carries a certificate bought from Apple or
+  Microsoft.
+- Guides for installing and for the first ten minutes, in English and in Portuguese.
+- On a Mac, every download is signed with the same certificate, so that the permissions you grant can stay
+  from one version to the next.
 - Dictation works while a recording is paused. Resuming the recording drops a dictation that is still listening.
 
 ## 0.1.0 (2026-12-03)

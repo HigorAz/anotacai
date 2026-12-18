@@ -398,8 +398,9 @@ test('an image that cannot be let go at all is not given out', () => {
   }
 });
 
-// Not on Windows: a folder that cannot be written to can still be removed there, so nothing is left open.
-test.skipIf(process.platform === 'win32')(
+// Not on Windows, nor as root: a folder that cannot be written to can still be removed there, so nothing is
+// left open.
+test.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
   'an image left open by an earlier run stops the next one with what to do about it',
   () => {
     const world = makeWorld();

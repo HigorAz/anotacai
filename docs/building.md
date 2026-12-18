@@ -1,7 +1,8 @@
 # Building, signing and installing
 
-Anotaçaí is given out as source only for now: there is no download. This page is the whole way from a clone to
-an installed app. What the app then does is in [guide.md](guide.md).
+Most people do not need this page: there is a download, and [install.md](install.md) says how to install it.
+This page is the whole way from a clone to an installed app, for building it yourself. What the app then does
+is in [guide.md](guide.md).
 
 ## What you need
 
@@ -90,8 +91,9 @@ npm run dist:win
 ```
 
 The installer is `dist/Anotacai-Setup-<version>.exe`. It installs for your user only and asks for no
-administrator. It is not signed, so Windows SmartScreen warns before it runs (More info, Run anyway): that
-warning is the reason no installer is given out, and you should run only one you built yourself.
+administrator. It is not signed, so Windows SmartScreen warns before it runs (More info, Run anyway). The
+installer of a release is made by the same command, on GitHub's machines ([releasing.md](releasing.md)): run
+only one you built yourself or one from the repository's own releases page.
 `npm run dev` runs the app from the sources without installing anything.
 
 ## Development
